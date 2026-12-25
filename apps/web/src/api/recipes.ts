@@ -1,4 +1,5 @@
-import type { CookingStep, Ingredient, RecipeDetail, RecipeSummary } from '../types/recipe'
+import type { CookingStep, Ingredient, RecipeDetail, RecipeQuery, RecipeSummary } from '../types/recipe'
+import { recipeQueryParams } from './recipe-query'
 
 export class RecipeApiError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -52,13 +53,16 @@ function isDetail(value: unknown): value is RecipeDetail {
 async function request<T>(
   path: string,
   isExpected: (value: unknown) => value is T,
-  signal?: AbortSignal,
+  options: RequestInit = {},
 ): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${apiBase}${path}`, { signal, headers: { Accept: 'application/json' } })
+    response = await fetch(`${apiBase}${path}`, {
+      ...options,
+      headers: { Accept: 'application/json', ...options.headers },
+    })
   } catch (error) {
-    if (signal?.aborted) throw error
+    if (options.signal?.aborted) throw error
     throw new RecipeApiError('Could not reach the recipe server. Check that the backend is running.')
   }
 
@@ -70,7 +74,7 @@ async function request<T>(
   try {
     data = await response.json()
   } catch (error) {
-    if (signal?.aborted) throw error
+    if (options.signal?.aborted) throw error
     throw new RecipeApiError('The recipe server returned an unreadable response.')
   }
 
@@ -80,10 +84,27 @@ async function request<T>(
   return data
 }
 
-export function getRecipes(signal?: AbortSignal): Promise<RecipeSummary[]> {
-  return request('/recipes', (value): value is RecipeSummary[] => isArrayOf(value, isSummary), signal)
+export function getRecipes(signal?: AbortSignal, query: RecipeQuery = {}): Promise<RecipeSummary[]> {
+  const params = recipeQueryParams(query).toString()
+  return request(
+    params ? `/recipes?${params}` : '/recipes',
+    (value): value is RecipeSummary[] => isArrayOf(value, isSummary),
+    { signal },
+  )
 }
 
 export function getRecipe(id: string, signal?: AbortSignal): Promise<RecipeDetail> {
-  return request(`/recipes/${encodeURIComponent(id)}`, isDetail, signal)
+  return request(`/recipes/${encodeURIComponent(id)}`, isDetail, { signal })
+}
+
+export function updateFavorite(id: string, isFavorite: boolean): Promise<RecipeSummary> {
+  return request(
+    `/recipes/${encodeURIComponent(id)}/favorite`,
+    (value): value is RecipeSummary => isSummary(value) && value.id === id,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_favorite: isFavorite }),
+    },
+  )
 }

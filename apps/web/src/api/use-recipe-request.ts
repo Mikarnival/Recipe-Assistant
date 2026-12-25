@@ -1,36 +1,45 @@
 import { useEffect, useState } from 'react'
 import { RecipeApiError } from './recipes'
 
-type RequestState<T> =
-  | { status: 'loading' }
+type CompletedRequest<T> =
   | { status: 'success'; data: T }
   | { status: 'error'; error: RecipeApiError }
 
-export function useRecipeRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [state, setState] = useState<RequestState<T>>({ status: 'loading' })
+type RequestState<T> = { status: 'loading' } | CompletedRequest<T>
+
+export function useRecipeRequest<T>(load: (signal: AbortSignal) => Promise<T>, revision = 0) {
+  const [result, setResult] = useState<{
+    load: typeof load
+    attempt: number
+    revision: number
+    state: CompletedRequest<T>
+  }>()
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
+    function finish(state: CompletedRequest<T>) {
+      if (!controller.signal.aborted) setResult({ load, attempt, revision, state })
+    }
+
     void load(controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setState({ status: 'success', data })
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted) return
-        setState({
-          status: 'error',
-          error: error instanceof RecipeApiError ? error : new RecipeApiError('Please try again.'),
-        })
-      },
+      (data) => finish({ status: 'success', data }),
+      (error: unknown) => finish({
+        status: 'error',
+        error: error instanceof RecipeApiError ? error : new RecipeApiError('Please try again.'),
+      }),
     )
     return () => controller.abort()
-  }, [load, attempt])
+  }, [load, attempt, revision])
+
+  const sameQuery = result?.load === load && result.attempt === attempt
+  const current = sameQuery && result.revision === revision
+  const refreshing = sameQuery && !current && result.state.status === 'success'
+  const state: RequestState<T> = current || refreshing ? result.state : { status: 'loading' }
 
   function retry() {
-    setState({ status: 'loading' })
     setAttempt((previous) => previous + 1)
   }
 
-  return { state, retry }
+  return { state, retry, refreshing }
 }

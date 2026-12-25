@@ -118,6 +118,65 @@ p { line-height: 1.65; }
 
 .library-collection { margin-top: clamp(2.15rem, 5vw, 3.8rem); }
 
+.library-filters {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+  padding: clamp(0.9rem, 3vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--paper);
+}
+
+.library-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.library-filters input[type='search'],
+.library-filters select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #87978b;
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.library-filters .library-filters__checkbox {
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.library-filters__checkbox input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.library-filters__actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.library-filters__actions .button { margin: 0; }
+.library-filters__notice { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
+
+.library-feedback {
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid #dbb2a1;
+  border-radius: 0.45rem;
+  background: #faede5;
+  color: #783723;
+}
+
 .collection-heading {
   display: flex;
   flex-wrap: wrap;
@@ -145,19 +204,30 @@ p { line-height: 1.65; }
 .recipe-grid li,
 .recipe-card { min-width: 0; height: 100%; }
 
-.recipe-card__link {
+.recipe-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 11rem;
-  padding: 1.3rem;
+  padding: 0 1.3rem 0.8rem;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 0.85rem;
+}
+
+.recipe-card__link {
+  display: block;
+  flex: 1;
+  padding-block: 1.15rem 0.4rem;
   text-decoration: none;
 }
 
-.recipe-card__link:hover {
+.recipe-card__link:hover h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+}
+
+.recipe-card:hover {
   border-color: #6a8b7b;
   box-shadow: 0 0.3rem 1rem #173d2910;
 }
@@ -172,8 +242,7 @@ p { line-height: 1.65; }
 }
 
 .recipe-card__bottom {
-  margin-top: auto;
-  padding-top: 0.85rem;
+  padding-top: 0.45rem;
   color: var(--muted);
   font-size: 0.94rem;
 }
@@ -196,6 +265,27 @@ p { line-height: 1.65; }
 }
 
 .favorite { color: #865017; font-size: 0.83rem; font-weight: 620; }
+
+.favorite-toggle {
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--green);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.favorite-toggle[aria-pressed='true'] {
+  border-color: #dfc59c;
+  background: #f9edda;
+  color: #78440f;
+}
+
+.favorite-toggle[aria-disabled='true'] { cursor: wait; }
+.favorite-toggle:hover:not([aria-disabled]) { border-color: #6a8b7b; }
 
 .recipe-card__arrow {
   display: grid;
@@ -237,6 +327,8 @@ p { line-height: 1.65; }
 }
 
 .button:hover { background: #103c32; }
+.button--secondary { border: 1px solid #87978b; background: transparent; color: var(--green); }
+.button--secondary:hover { background: #e6ebe0; }
 
 .back-link {
   display: inline-flex;
@@ -277,8 +369,17 @@ p { line-height: 1.65; }
 .ingredient-list li:last-child { border-bottom: 0; }
 .ingredient-list li span:last-child { color: var(--muted); }
 
+@media (min-width: 22rem) and (max-width: 43.99rem) {
+  .library-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-filters__search,
+  .library-filters__checkbox,
+  .library-filters__actions { grid-column: 1 / -1; }
+}
+
 @media (min-width: 44rem) {
   .library-hero { grid-template-columns: 1fr 0.95fr; min-height: 19rem; }
   .library-hero img { height: 100%; min-height: 19rem; }
   .detail-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr); }
+  .library-filters { grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)); }
+  .library-filters__actions { grid-column: 2 / -1; justify-self: end; }
 }

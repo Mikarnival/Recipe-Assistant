@@ -6,6 +6,15 @@ export interface RecipeSummary {
   is_favorite: boolean
 }
 
+export type RecipeSort = 'title_asc' | 'title_desc'
+
+export interface RecipeQuery {
+  q?: string
+  category?: string
+  favorite?: boolean
+  sort?: RecipeSort
+}
+
 export interface Ingredient {
   name: string
   quantity: number

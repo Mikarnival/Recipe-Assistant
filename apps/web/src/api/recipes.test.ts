@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { detail, summary } from '../test/recipes-fixtures'
-import { getRecipe, getRecipes, RecipeApiError } from './recipes'
+import { getRecipe, getRecipes, RecipeApiError, updateFavorite } from './recipes'
 
 describe('recipe API', () => {
   it('retrieves summaries from the configured API prefix and forwards cancellation', async () => {
@@ -58,5 +58,26 @@ describe('recipe API', () => {
   it('rejects malformed detail children', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...detail, steps: ['Cook the tomato.'] })))
     await expect(getRecipe(detail.id)).rejects.toThrow('unexpected response')
+  })
+
+  it('serializes combined query values and an explicit false filter', async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json([]))
+    vi.stubGlobal('fetch', fetch)
+    await getRecipes(undefined, { q: 'a & b', category: 'Main dish', favorite: false, sort: 'title_desc' })
+    expect(fetch.mock.calls[0][0]).toMatch(/\/recipes\?q=a\+%26\+b&category=Main\+dish&favorite=false&sort=title_desc$/)
+  })
+
+  it('validates the favorite response for the requested ID', async () => {
+    const id = 'dish #1'
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ...summary, id, is_favorite: false }))
+      .mockResolvedValueOnce(Response.json(summary))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(updateFavorite(id, false)).resolves.toMatchObject({ is_favorite: false })
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/recipes\/dish%20%231\/favorite$/),
+      { method: 'PUT', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{"is_favorite":false}' },
+    )
+    await expect(updateFavorite(id, true)).rejects.toThrow('unexpected response')
   })
 })

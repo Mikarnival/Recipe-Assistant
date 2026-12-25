@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { getRecipe } from '../api/recipes'
 import { useRecipeRequest } from '../api/use-recipe-request'
 import { ErrorState, LoadingState, NotFound } from '../components/RequestState'
 
-function RecipeDetail({ id }: { id: string }) {
+function RecipeDetail({ id, revision }: { id: string; revision: number }) {
   const load = useCallback((signal: AbortSignal) => getRecipe(id, signal), [id])
-  const { state, retry } = useRecipeRequest(load)
+  const { state, retry } = useRecipeRequest(load, revision)
 
   if (state.status === 'loading') return <LoadingState label="Loading recipe…" />
   if (state.status === 'error') {
@@ -59,14 +59,15 @@ function RecipeDetail({ id }: { id: string }) {
   )
 }
 
-export function RecipeDetailPage() {
+export function RecipeDetailPage({ favoriteRevision }: { favoriteRevision: number }) {
   const { recipeId } = useParams()
+  const { search } = useLocation()
   if (!recipeId) return <NotFound recipe />
 
   return (
     <>
-      <Link className="back-link" to="/"><span aria-hidden="true">←</span> Recipe library</Link>
-      <RecipeDetail key={recipeId} id={recipeId} />
+      <Link className="back-link" to={{ pathname: '/', search }}><span aria-hidden="true">←</span> Recipe library</Link>
+      <RecipeDetail key={recipeId} id={recipeId} revision={favoriteRevision} />
     </>
   )
 }

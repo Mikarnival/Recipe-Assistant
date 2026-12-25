@@ -4,7 +4,7 @@ A recipe assistant designed to make cooking instructions easier to follow, espec
 
 The project currently focuses on building a recipe library where users can browse, search, filter, sort, favorite, and view recipe details.
 
-The WeChat Mini Program is an official, long-term frontend. The independent Web frontend now supports browsing the recipe library and opening recipe details. Both clients use the same FastAPI backend and SQLite database.
+The WeChat Mini Program is an official, long-term frontend. The independent Web frontend supports browsing, title search, category and favorites filters, title sorting, favorite updates, and recipe details. Both clients use the same FastAPI backend and SQLite database.
 
 ---
 
@@ -31,7 +31,7 @@ Current development status:
 | US-005 | Filter recipes by category | ✅ Completed |
 | US-006 | Sort recipes | ✅ Completed |
 
-The table tracks the Mini Program. It also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web Phase 03.1 covers the read-only library and recipe details.
+The table tracks the Mini Program. It also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web Phase 03.2 covers the recipe library and recipe details, with favorite editing available from the library.
 
 ---
 
@@ -480,7 +480,11 @@ npm.cmd run preview
 
 The static output is written to `apps/web/dist/`. A controlled test host serving that output needs to forward the API path to FastAPI and serve `index.html` for direct visits to frontend routes such as `/recipes/recipe-001`. Both local servers bind to loopback by default. Keep the current unauthenticated backend on loopback or behind controlled test access.
 
-Phase 03.1 supports online, read-only browsing and details. Search, filters, sorting, recipe edits, and favorites editing are later Web work. Installation, service workers, and offline caching are also deferred.
+Use **Apply filters** to combine title search, category, favorite-only, and title sorting. **Reset filters** restores the full library in backend order. Opening a recipe and returning preserves applied filters through the URL. The category selector uses values from the current backend recipe catalog.
+
+Favorites are shared recipe flags in the backend. Both clients read that flag and send `PUT /api/recipes/{recipe_id}/favorite` with the desired value. The Web app refreshes the current view after a write. Reopen or refresh the other client to see external changes. Verify this in a controlled environment by toggling a favorite in Web, reopening the Mini Program library against the same backend, and then reversing the change in the Mini Program and refreshing Web.
+
+Phase 03.2 requires an online backend. Recipe creation, editing, deletion, PWA installation, service workers, and offline caching are deferred.
 
 ---
 
@@ -560,7 +564,7 @@ PlantUML
 
 ## Roadmap
 
-The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The Web library and detail foundation comes before the remaining library flows and PWA installation. The Mini Program remains supported throughout development and continues as a long-term feature target.
+The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The Web library and detail flows precede PWA installation work. The Mini Program remains supported throughout development and continues as a long-term feature target.
 
 ## License
 

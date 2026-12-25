@@ -1,11 +1,41 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { readLibraryQuery, recipeQueryParams } from '../api/recipe-query'
 import { getRecipes } from '../api/recipes'
+import type { RecipeFavorites } from '../api/use-recipe-favorites'
 import { useRecipeRequest } from '../api/use-recipe-request'
 import kitchenBanner from '../assets/kitchen-banner.jpg'
+import { LibraryFilters } from '../components/LibraryFilters'
 import { RecipeCard } from '../components/RecipeCard'
 import { ErrorState, LoadingState } from '../components/RequestState'
+import type { RecipeSummary } from '../types/recipe'
 
-export function RecipeLibraryPage() {
-  const { state, retry } = useRecipeRequest(getRecipes)
+export function RecipeLibraryPage({ favorites }: { favorites: RecipeFavorites }) {
+  const [params, setParams] = useSearchParams()
+  const query = useMemo(() => readLibraryQuery(params), [params])
+  const load = useCallback((signal: AbortSignal) => getRecipes(signal, query), [query])
+  const { state, retry, refreshing } = useRecipeRequest(load, favorites.revision)
+  const [catalog, setCatalog] = useState<RecipeSummary[]>()
+  const [catalogFailed, setCatalogFailed] = useState(false)
+  const narrowed = Boolean(query.q || query.category || query.favorite)
+  const fullResults = !narrowed && state.status === 'success' ? state.data : undefined
+  const categories = (fullResults ?? catalog ?? []).map((recipe) => recipe.category)
+  const librarySearch = recipeQueryParams(query).toString()
+
+  useEffect(() => {
+    if (fullResults) setCatalog(fullResults)
+  }, [fullResults])
+
+  useEffect(() => {
+    if (!narrowed || catalog) return
+    const controller = new AbortController()
+    setCatalogFailed(false)
+    void getRecipes(controller.signal).then(
+      (recipes) => { if (!controller.signal.aborted) setCatalog(recipes) },
+      () => { if (!controller.signal.aborted) setCatalogFailed(true) },
+    )
+    return () => controller.abort()
+  }, [narrowed, catalog])
 
   return (
     <>
@@ -18,10 +48,23 @@ export function RecipeLibraryPage() {
       </header>
 
       <section className="library-collection" aria-labelledby="collection-title">
+        <LibraryFilters
+          query={query}
+          categories={categories}
+          categoriesUnavailable={narrowed && !catalog && catalogFailed}
+          onApply={(next) => {
+            const nextParams = recipeQueryParams(next)
+            if (nextParams.toString() !== params.toString()) setParams(nextParams)
+          }}
+          onReset={() => { if (params.size) setParams({}) }}
+        />
+        {favorites.error && <p className="library-feedback" role="alert">{favorites.error}</p>}
         <div className="collection-heading">
-          <h2 id="collection-title">All recipes</h2>
+          <h2 id="collection-title">{narrowed ? 'Matching recipes' : 'All recipes'}</h2>
           {state.status === 'success' && (
-            <span>{state.data.length} {state.data.length === 1 ? 'recipe' : 'recipes'}</span>
+            <span role="status">
+              {refreshing ? 'Refreshing recipes…' : `${state.data.length} ${state.data.length === 1 ? 'recipe' : 'recipes'}`}
+            </span>
           )}
         </div>
         {state.status === 'loading' && <LoadingState label="Loading recipes…" />}
@@ -30,12 +73,22 @@ export function RecipeLibraryPage() {
         )}
         {state.status === 'success' && (state.data.length === 0 ? (
           <div className="request-state">
-            <h3>No recipes yet</h3>
-            <p>Recipes saved to the shared library will appear here.</p>
+            <h3>{narrowed ? 'No matching recipes' : 'No recipes yet'}</h3>
+            <p>{narrowed ? 'Change or reset your filters to see more recipes.' : 'Recipes saved to the shared library will appear here.'}</p>
           </div>
         ) : (
-          <ul className="recipe-grid">
-            {state.data.map((recipe) => <li key={recipe.id}><RecipeCard recipe={recipe} /></li>)}
+          <ul className="recipe-grid" aria-busy={refreshing || undefined}>
+            {state.data.map((recipe) => (
+              <li key={recipe.id}>
+                <RecipeCard
+                  recipe={recipe}
+                  librarySearch={librarySearch ? `?${librarySearch}` : ''}
+                  pending={favorites.pending.has(recipe.id)}
+                  refreshing={refreshing}
+                  onToggleFavorite={() => { void favorites.toggle(recipe) }}
+                />
+              </li>
+            ))}
           </ul>
         ))}
       </section>
