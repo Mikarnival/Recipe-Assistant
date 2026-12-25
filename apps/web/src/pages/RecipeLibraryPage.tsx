@@ -10,7 +10,7 @@ import { RecipeCard } from '../components/RecipeCard'
 import { ErrorState, LoadingState } from '../components/RequestState'
 import type { RecipeSummary } from '../types/recipe'
 
-export function RecipeLibraryPage({ favorites }: { favorites: RecipeFavorites }) {
+export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavorites; online: boolean }) {
   const [params, setParams] = useSearchParams()
   const query = useMemo(() => readLibraryQuery(params), [params])
   const load = useCallback((signal: AbortSignal) => getRecipes(signal, query), [query])
@@ -27,7 +27,7 @@ export function RecipeLibraryPage({ favorites }: { favorites: RecipeFavorites })
   }, [fullResults])
 
   useEffect(() => {
-    if (!narrowed || catalog) return
+    if (!narrowed || catalog || !online) return
     const controller = new AbortController()
     setCatalogFailed(false)
     void getRecipes(controller.signal).then(
@@ -35,7 +35,7 @@ export function RecipeLibraryPage({ favorites }: { favorites: RecipeFavorites })
       () => { if (!controller.signal.aborted) setCatalogFailed(true) },
     )
     return () => controller.abort()
-  }, [narrowed, catalog])
+  }, [narrowed, catalog, online])
 
   return (
     <>
@@ -85,6 +85,7 @@ export function RecipeLibraryPage({ favorites }: { favorites: RecipeFavorites })
                   librarySearch={librarySearch ? `?${librarySearch}` : ''}
                   pending={favorites.pending.has(recipe.id)}
                   refreshing={refreshing}
+                  online={online}
                   onToggleFavorite={() => { void favorites.toggle(recipe) }}
                 />
               </li>

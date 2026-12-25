@@ -9,7 +9,7 @@ export function useRecipeFavorites() {
   const [revision, setRevision] = useState(0)
 
   async function toggle(recipe: RecipeSummary) {
-    if (inFlight.current.has(recipe.id)) return
+    if (!navigator.onLine || inFlight.current.has(recipe.id)) return
 
     inFlight.current.add(recipe.id)
     setPending(new Set(inFlight.current))

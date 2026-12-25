@@ -85,6 +85,26 @@ p { line-height: 1.65; }
 .site-main { padding-block: clamp(1.4rem, 4vw, 3rem) 4rem; }
 .site-main:focus { outline: none; }
 
+.pwa-notice {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d5dacd;
+  border-radius: 0.65rem;
+  background: #e7eee0;
+  color: var(--ink);
+}
+
+.pwa-notice--update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+}
+
+.pwa-notice .button { margin: 0; }
+.pwa-notice .button:disabled { opacity: 0.65; cursor: default; }
+
 .library-hero {
   display: grid;
   overflow: hidden;

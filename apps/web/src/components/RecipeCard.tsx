@@ -1,14 +1,15 @@
 import { Link } from 'react-router'
 import type { RecipeSummary } from '../types/recipe'
 
-export function RecipeCard({ recipe, librarySearch, pending, refreshing, onToggleFavorite }: {
+export function RecipeCard({ recipe, librarySearch, pending, refreshing, online, onToggleFavorite }: {
   recipe: RecipeSummary
   librarySearch: string
   pending: boolean
   refreshing: boolean
+  online: boolean
   onToggleFavorite: () => void
 }) {
-  const locked = pending || refreshing
+  const locked = pending || refreshing || !online
 
   return (
     <article className="recipe-card">

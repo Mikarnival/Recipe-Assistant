@@ -17,6 +17,13 @@ export function useRecipeRequest<T>(load: (signal: AbortSignal) => Promise<T>, r
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    // Reconnect only refreshes reads. Favorite writes have their own explicit action.
+    const refresh = () => setAttempt((previous) => previous + 1)
+    window.addEventListener('online', refresh)
+    return () => window.removeEventListener('online', refresh)
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     function finish(state: CompletedRequest<T>) {
       if (!controller.signal.aborted) setResult({ load, attempt, revision, state })

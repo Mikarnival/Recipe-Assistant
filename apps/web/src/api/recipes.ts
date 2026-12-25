@@ -63,6 +63,7 @@ async function request<T>(
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
+    if (!navigator.onLine) throw new RecipeApiError('You’re offline. Reconnect to load recipe data.')
     throw new RecipeApiError('Could not reach the recipe server. Check that the backend is running.')
   }
 
