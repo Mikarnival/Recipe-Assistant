@@ -4,7 +4,7 @@ A recipe assistant designed to make cooking instructions easier to follow, espec
 
 The project currently focuses on building a recipe library where users can browse, search, filter, sort, favorite, and view recipe details.
 
-The WeChat Mini Program is an official, long-term frontend. The next development priority is an independent responsive Web/PWA frontend. Both clients will use the same FastAPI backend and SQLite database.
+The WeChat Mini Program is an official, long-term frontend. The independent Web frontend now supports browsing the recipe library and opening recipe details. Both clients use the same FastAPI backend and SQLite database.
 
 ---
 
@@ -13,11 +13,10 @@ The WeChat Mini Program is an official, long-term frontend. The next development
 ```text
 backend/           FastAPI application, migrations, seeds, and pytest suite
 miniprogram/       Official WeChat Mini Program and its own npm lockfile
+apps/web/          Independent React Web app and its own npm lockfile
 docs/              Product, requirements, and architecture documents
 .github/workflows/ Backend CI
 ```
-
-The independent Web/PWA will be added under `apps/web/` when development starts. Both clients use the shared FastAPI API and database.
 
 ## Project Status
 
@@ -32,7 +31,7 @@ Current development status:
 | US-005 | Filter recipes by category | ✅ Completed |
 | US-006 | Sort recipes | ✅ Completed |
 
-The Mini Program also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web/PWA implementation is pending architecture review.
+The table tracks the Mini Program. It also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web Phase 03.1 covers the read-only library and recipe details.
 
 ---
 
@@ -198,13 +197,14 @@ Planned functionality for user-specific settings and recipe preferences.
 - pytest
 - HTTPX
 
-### Frontend
+### Frontends
 
 - WeChat Mini Program
 - TypeScript
 - WXML
 - WXSS
 - WeChat Mini Program APIs
+- React, TypeScript, Vite, and CSS for Web
 
 ### Documentation
 
@@ -417,7 +417,15 @@ For verbose output:
 python -m pytest -v
 ```
 
-Frontend functionality is currently validated with manual acceptance testing in the WeChat Developer Tools.
+Mini Program functionality is validated in WeChat Developer Tools. The Web app uses Vitest and React Testing Library. From `apps/web/`, run:
+
+```powershell
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+```
+
+In shells other than Windows PowerShell, use `npm` in place of `npm.cmd`.
 
 ---
 
@@ -444,9 +452,35 @@ For an existing database, use the existing environment and review the pending Al
 3. Start the shared backend, then import the `miniprogram/` directory in WeChat Developer Tools and compile for the desktop simulator. The current request URLs target `http://127.0.0.1:8000`. Use the simulator's local-development domain-check bypass if needed.
 4. For device testing, use a backend address reachable from the device and configure the request domain in WeChat. The current loopback setting is intended for the desktop simulator.
 
-### Web/PWA
+### Web app
 
-The Web/PWA will have independent dependencies, API configuration, and build commands under `apps/web/`. Its implementation milestone will add the directory and document its startup commands.
+Use Node.js 24 LTS and npm. Start the shared backend using the instructions above. In a separate PowerShell terminal at the repository root, run:
+
+```powershell
+Set-Location apps/web
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite proxies browser requests to `/api` to FastAPI at `http://127.0.0.1:8000`. The library and detail screens read the same data as the Mini Program. The API client validates incoming fields and reports connection failures, HTTP errors, malformed responses, and missing recipes.
+
+To change the API configuration, copy `apps/web/.env.example` to `apps/web/.env.local` and restart Vite:
+
+| Variable | Use |
+|---|---|
+| `API_PROXY_TARGET` | FastAPI origin used by Vite development and local preview, such as `http://127.0.0.1:8001`. |
+| `VITE_API_BASE_URL` | Public API prefix, default `/api`. Set this at build time for a controlled deployment with a different prefix. A separate API origin would require browser CORS support from that environment. Keep secrets out of this variable. |
+
+Build and preview locally from `apps/web/`:
+
+```powershell
+npm.cmd run build
+npm.cmd run preview
+```
+
+The static output is written to `apps/web/dist/`. A controlled test host serving that output needs to forward the API path to FastAPI and serve `index.html` for direct visits to frontend routes such as `/recipes/recipe-001`. Both local servers bind to loopback by default. Keep the current unauthenticated backend on loopback or behind controlled test access.
+
+Phase 03.1 supports online, read-only browsing and details. Search, filters, sorting, recipe edits, and favorites editing are later Web work. Installation, service workers, and offline caching are also deferred.
 
 ---
 
@@ -526,7 +560,7 @@ PlantUML
 
 ## Roadmap
 
-The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The next milestone is a responsive, installable Web/PWA recipe library. The Mini Program remains supported throughout development and continues as a long-term feature target.
+The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The Web library and detail foundation comes before the remaining library flows and PWA installation. The Mini Program remains supported throughout development and continues as a long-term feature target.
 
 ## License
 
