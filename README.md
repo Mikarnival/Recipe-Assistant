@@ -4,9 +4,20 @@ A recipe assistant designed to make cooking instructions easier to follow, espec
 
 The project currently focuses on building a recipe library where users can browse, search, filter, sort, favorite, and view recipe details.
 
-The first client is being developed as a WeChat Mini Program, with a FastAPI backend.
+The WeChat Mini Program is an official, long-term frontend. The next development priority is an independent responsive Web/PWA frontend. Both clients will use the same FastAPI backend and SQLite database.
 
 ---
+
+## Repository Structure
+
+```text
+backend/           FastAPI application, migrations, seeds, and pytest suite
+miniprogram/       Official WeChat Mini Program and its own npm lockfile
+docs/              Product, requirements, and architecture documents
+.github/workflows/ Backend CI
+```
+
+The independent Web/PWA will be added under `apps/web/` when development starts. Both clients use the shared FastAPI API and database.
 
 ## Project Status
 
@@ -21,7 +32,7 @@ Current development status:
 | US-005 | Filter recipes by category | ✅ Completed |
 | US-006 | Sort recipes | ✅ Completed |
 
-The current development batch covers US-004, US-005, and US-006.
+The Mini Program also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web/PWA implementation is pending architecture review.
 
 ---
 
@@ -242,9 +253,7 @@ The current application uses a simple client-server architecture.
 └──────────────────────────────┘
 ```
 
-The current implementation uses local recipe data while the application structure and API behavior are developed.
-
-A persistent database can be introduced in a later development stage.
+FastAPI persists recipe data in SQLite through SQLAlchemy. Alembic manages the schema. The diagram shows the original recipe library routes. The API also supports creation, editing, and deletion. The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) lists the full compatibility contract and the proposed two-client architecture.
 
 ---
 
@@ -377,7 +386,7 @@ returns recipes that:
 
 ## Testing
 
-Backend API behavior is covered with automated tests using `pytest`.
+Backend API behavior is covered with automated tests using `pytest` and an isolated SQLite test database. [Backend CI](.github/workflows/backend.yml) runs the suite on Python 3.13 for pull requests and pushes to `main`.
 
 The test suite currently covers areas such as:
 
@@ -396,7 +405,7 @@ The test suite currently covers areas such as:
 - Favorite state
 - Favorite toggle
 
-Run the backend tests with:
+From `backend/`, run the backend tests with:
 
 ```bash
 python -m pytest
@@ -414,51 +423,30 @@ Frontend functionality is currently validated with manual acceptance testing in 
 
 ## Local Development
 
-### Backend
+### Shared FastAPI backend
 
-Create and activate a Python virtual environment.
+Use Python 3.13 to match CI. Run the following from the repository root in PowerShell, with `python` pointing to that interpreter. Run Alembic and Uvicorn from `backend/` so they use the same local `recipe_assistant.db` file.
 
-Windows Git Bash:
-
-```bash
+```powershell
+Set-Location backend
 python -m venv .venv
-source .venv/Scripts/activate
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Install dependencies:
+For an existing database, use the existing environment and review the pending Alembic revisions before applying them. The backend is available at `http://127.0.0.1:8000` and serves OpenAPI docs at `http://127.0.0.1:8000/docs`. To load recipes into a fresh development database, run `.\.venv\Scripts\python.exe -m scripts.import_recipes` from `backend/`. This command reads every JSON file in `seed_data/` and rolls back if any file fails validation.
 
-```bash
-python -m pip install -r requirements.txt
-```
+### WeChat Mini Program
 
-Start the FastAPI backend:
+1. From the repository root, run `Set-Location miniprogram` and `npm ci`.
+2. If `project.config.json` is missing, copy `project.config.example.json` to `project.config.json` and set your WeChat AppID. Keep existing project configuration when it is already present.
+3. Start the shared backend, then import the `miniprogram/` directory in WeChat Developer Tools and compile for the desktop simulator. The current request URLs target `http://127.0.0.1:8000`. Use the simulator's local-development domain-check bypass if needed.
+4. For device testing, use a backend address reachable from the device and configure the request domain in WeChat. The current loopback setting is intended for the desktop simulator.
 
-```bash
-cd backend
-python -m uvicorn app.backend.main:app --reload
-```
+### Web/PWA
 
-The backend is available by default at:
-
-```text
-http://127.0.0.1:8000
-```
-
-FastAPI API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
----
-
-### Frontend
-
-Open the Mini Program project with WeChat Developer Tools.
-
-Make sure the FastAPI backend is running before testing API-dependent functionality.
-
-The frontend communicates with the local backend through `wx.request`.
+The Web/PWA will have independent dependencies, API configuration, and build commands under `apps/web/`. Its implementation milestone will add the directory and document its startup commands.
 
 ---
 
@@ -538,44 +526,7 @@ PlantUML
 
 ## Roadmap
 
-The current focus is completing the Recipe Library.
-
-### Recipe Library
-
-- [x] Browse recipes
-- [x] Search recipes
-- [x] View recipe details
-- [x] Favorite recipes
-- [x] Filter recipes by category
-- [x] Sort recipes
-
-### Recipe Import
-
-- [ ] Import recipe from supported sources
-- [ ] Extract recipe information
-- [ ] Review imported recipe
-- [ ] Save imported recipe
-
-### Cooking Experience
-
-- [ ] Structured cooking steps
-- [ ] Step-by-step cooking mode
-- [ ] Ingredient and seasoning summary
-- [ ] Cooking progress tracking
-
-### Personalization
-
-- [ ] Spoon profiles
-- [ ] Personal measurement preferences
-- [ ] Recipe preferences
-- [ ] Personalized cooking assistance
-
----
-
-## Current Development Focus
-
-
----
+The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The next milestone is a responsive, installable Web/PWA recipe library. The Mini Program remains supported throughout development and continues as a long-term feature target.
 
 ## License
 

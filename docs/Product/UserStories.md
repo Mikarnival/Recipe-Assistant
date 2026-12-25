@@ -599,6 +599,8 @@ Yes
 
 ## 4. Story Prioritization
 
+The table records the original product MVP priorities. See the [2.0 backlog and roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#prioritized-backlog-and-development-roadmap) for rollout order across the two official frontends. The Web/PWA begins with US-001 through US-006. Continuing Mini Program compatibility is part of each shared API release.
+
 | ID | Story | Priority | MVP |
 |----|-------|----------|-----|
 | US-001 | Browse recipes | High | Yes |
