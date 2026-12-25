@@ -6,7 +6,7 @@ Recipe Assistant is a mobile cooking assistant that transforms recipe informatio
 
 Instead of forcing users to repeatedly watch videos or search through recipe posts while cooking, the application organizes ingredients, preparation tasks, and cooking steps into a clear workflow that is easy to follow.
 
-The first version will be released as a WeChat Mini Program. It will support both manually created recipes and recipe import, providing a simpler and more standardized cooking experience.
+The WeChat Mini Program is an official, long-term frontend. The next release priority is an independent responsive Web/PWA, backed by the same FastAPI service and database. Both frontends support the same product vision for managing recipes and cooking from structured instructions.
 
 ---
 
@@ -63,7 +63,7 @@ For the first version, the product will primarily be validated through the devel
 
 ## 5. Product Vision
 
-Make online recipes easier to prepare and follow by transforming scattered cooking information into a clear, step-by-step cooking workflow.
+Make household cooking easier, from finding or creating recipes to planning meals, preparing shopping lists, and cooking from clear step-by-step instructions.
 
 ---
 
@@ -82,7 +82,7 @@ The first version of the product will be considered successful if it can achieve
 
 ## 7. Out of Scope
 
-The following features are intentionally excluded from the first version:
+The following features are outside the initial Web/PWA release. Meal planning and shopping lists are scheduled for later increments in the [2.0 roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#prioritized-backlog-and-development-roadmap).
 
 - User accounts and social features.
 - Recipe sharing between users.
