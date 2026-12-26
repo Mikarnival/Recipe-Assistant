@@ -30,3 +30,21 @@ export interface RecipeDetail extends RecipeSummary {
   preparation_tasks: string[]
   steps: CookingStep[]
 }
+
+export interface RecipeAmount extends Omit<Ingredient, 'quantity'> {
+  quantity: number | null
+}
+
+export interface RecipeDraft extends Omit<RecipeDetail, 'id' | 'is_favorite' | 'ingredients'> {
+  ingredients: RecipeAmount[]
+  cuisine: string | null
+  dish_type: string | null
+  tags: string[]
+  preparation_minutes: number | null
+  cooking_minutes: number | null
+}
+
+export interface ManagedRecipe extends RecipeDraft {
+  id: string
+  is_favorite: boolean
+}

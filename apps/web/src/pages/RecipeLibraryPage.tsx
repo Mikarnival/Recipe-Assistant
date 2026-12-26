@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { readLibraryQuery, recipeQueryParams } from '../api/recipe-query'
 import { getRecipes } from '../api/recipes'
 import type { RecipeFavorites } from '../api/use-recipe-favorites'
@@ -43,6 +43,10 @@ export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavo
         <div className="library-hero__copy">
           <h1>Recipe library</h1>
           <p>Find a saved recipe and open it for ingredients, prep, and cooking steps.</p>
+          <div className="editor-actions">
+            <Link className="button hero-action" to={{ pathname: '/recipes/new', search: params.toString() }}>Create recipe</Link>
+            <Link className="button hero-action" to="/import">Import JSON</Link>
+          </div>
         </div>
         <img src={kitchenBanner} alt="" width="900" height="600" fetchPriority="high" />
       </header>

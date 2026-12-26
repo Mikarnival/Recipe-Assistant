@@ -7,7 +7,7 @@ import { build, preview } from 'vite'
 import type { PreviewServer } from 'vite'
 import { detail, summary } from '../src/test/recipes-fixtures'
 
-const recipeRequests = /\/api\/recipes(?:[/?]|$)/
+const recipeRequests = /\/api\/(?:library\/)?recipes(?:[/?]|$)/
 
 function fixtureApi() {
   let favorite = false

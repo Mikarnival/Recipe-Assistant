@@ -386,6 +386,8 @@ returns recipes that:
 
 ## Testing
 
+The [household MVP progress record](docs/Product/MVP-Progress.md) tracks recipe management and import, daily menus, shopping lists, and verification.
+
 Backend API behavior is covered with automated tests using `pytest` and an isolated SQLite test database. [Backend CI](.github/workflows/backend.yml) runs the suite on Python 3.13 for pull requests and pushes to `main`.
 
 The test suite currently covers areas such as:
@@ -444,6 +446,13 @@ python -m venv .venv
 ```
 
 For an existing database, use the existing environment and review the pending Alembic revisions before applying them. The backend is available at `http://127.0.0.1:8000` and serves OpenAPI docs at `http://127.0.0.1:8000/docs`. To load recipes into a fresh development database, run `./.venv/Scripts/python.exe -m scripts.import_recipes` from `backend/`. This command reads every JSON file in `seed_data/` and rolls back if any file fails validation.
+
+### Household MVP
+
+- Use **Create recipe**, **Edit recipe**, or **Import JSON** in the Web library. Imports use the Web recipe fields listed under `/api/library/recipe-preview` in OpenAPI. The backend previews and validates the draft before any save. Omit an unknown ingredient quantity or use `null`.
+- In **Menus**, select a date and add dish slots with optional types and servings. Named types match the **Dish type** field on recipes, ignoring case and whitespace. Blank slots can use any recipe. The saved menu keeps a snapshot of its recipes.
+- From a saved menu, open **Shopping list** and generate a list. The backend scales recipe quantities and merges compatible metric mass, metric volume, or count units. Edit rows, set their status, save, or copy the text. A saved shopping list keeps its edits when the menu changes.
+- Web recipe management uses `/api/library`. Daily menus and shopping lists use `/api/menus` and `/api/shopping`. Legacy clients keep `/api/recipes` with its existing response shapes. Run the Alembic upgrade before starting the new backend. It adds nullable recipe columns and the menu and shopping tables.
 
 ### WeChat Mini Program
 

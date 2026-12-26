@@ -39,8 +39,8 @@ export function useRecipeRequest<T>(load: (signal: AbortSignal) => Promise<T>, r
     return () => controller.abort()
   }, [load, attempt, revision])
 
-  const sameQuery = result?.load === load && result.attempt === attempt
-  const current = sameQuery && result.revision === revision
+  const sameQuery = result?.load === load
+  const current = sameQuery && result.attempt === attempt && result.revision === revision
   const refreshing = sameQuery && !current && result.state.status === 'success'
   const state: RequestState<T> = current || refreshing ? result.state : { status: 'loading' }
 

@@ -1,4 +1,15 @@
 import { Link, useLocation } from 'react-router'
+import type { RecipeApiError } from '../api/recipes'
+
+export function ActionError({ error }: { error?: RecipeApiError }) {
+  if (!error) return null
+  return (
+    <div className="library-feedback" role="alert">
+      <p>{error.message}</p>
+      {error.issues.length > 0 && <ul>{error.issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul>}
+    </div>
+  )
+}
 
 export function LoadingState({ label }: { label: string }) {
   return <p className="request-state" role="status">{label}</p>

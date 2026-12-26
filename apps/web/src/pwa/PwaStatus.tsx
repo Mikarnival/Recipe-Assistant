@@ -28,7 +28,7 @@ export function PwaStatus({ online, saving }: { online: boolean; saving: boolean
         <section className="pwa-notice pwa-notice--update" aria-label="App update">
           <div>
             <p role="status">
-              {saving ? 'An update is ready after your favorite changes finish.' : 'An update is ready to install.'}
+              {saving ? 'An update is ready after the current action finishes.' : 'An update is ready to install.'}
             </p>
             {updateFailed && <p role="alert">Could not apply the update. Please try again.</p>}
           </div>
