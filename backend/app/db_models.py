@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Float, ForeignKey, Integer, String
+from datetime import date
+
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -36,6 +38,13 @@ class Recipe(Base):
         nullable=False,
         default=False,
     )
+
+    cuisine: Mapped[str | None] = mapped_column(String)
+    dish_type: Mapped[str | None] = mapped_column(String)
+    tags: Mapped[list[str] | None] = mapped_column(JSON)
+    preparation_minutes: Mapped[int | None] = mapped_column(Integer)
+    cooking_minutes: Mapped[int | None] = mapped_column(Integer)
+    unmeasured_ingredients: Mapped[list[dict] | None] = mapped_column(JSON)
 
     ingredients: Mapped[list["Ingredient"]] = relationship(
         back_populates="recipe",
@@ -154,3 +163,19 @@ class CookingStep(Base):
     recipe: Mapped["Recipe"] = relationship(
         back_populates="steps",
     )
+
+
+class DailyMenu(Base):
+    __tablename__ = "daily_menus"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    version: Mapped[str] = mapped_column(String, nullable=False)
+    dishes: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
+
+
+class ShoppingList(Base):
+    __tablename__ = "shopping_lists"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    version: Mapped[str] = mapped_column(String, nullable=False)
+    items: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
