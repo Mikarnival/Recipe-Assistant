@@ -4,7 +4,7 @@ A recipe assistant designed to make cooking instructions easier to follow, espec
 
 The project currently focuses on building a recipe library where users can browse, search, filter, sort, favorite, and view recipe details.
 
-The WeChat Mini Program is an official, long-term frontend. The next development priority is an independent responsive Web/PWA frontend. Both clients will use the same FastAPI backend and SQLite database.
+The WeChat Mini Program is an official, long-term frontend. The independent Web frontend supports browsing, title search, category and favorites filters, title sorting, favorite updates, and recipe details. Both clients use the same FastAPI backend and SQLite database.
 
 ---
 
@@ -13,11 +13,10 @@ The WeChat Mini Program is an official, long-term frontend. The next development
 ```text
 backend/           FastAPI application, migrations, seeds, and pytest suite
 miniprogram/       Official WeChat Mini Program and its own npm lockfile
+apps/web/          Independent React Web app and its own npm lockfile
 docs/              Product, requirements, and architecture documents
-.github/workflows/ Backend CI
+.github/workflows/ Independent Backend CI and Web CI
 ```
-
-The independent Web/PWA will be added under `apps/web/` when development starts. Both clients use the shared FastAPI API and database.
 
 ## Project Status
 
@@ -32,7 +31,7 @@ Current development status:
 | US-005 | Filter recipes by category | ✅ Completed |
 | US-006 | Sort recipes | ✅ Completed |
 
-The Mini Program also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. Web/PWA implementation is pending architecture review.
+The table tracks the Mini Program. It also supports manual recipe creation, editing, deletion, step-by-step cooking, and device-local preferences. The Web app adds installability to the recipe library, details, and favorite editing.
 
 ---
 
@@ -198,13 +197,14 @@ Planned functionality for user-specific settings and recipe preferences.
 - pytest
 - HTTPX
 
-### Frontend
+### Frontends
 
 - WeChat Mini Program
 - TypeScript
 - WXML
 - WXSS
 - WeChat Mini Program APIs
+- React, TypeScript, Vite, and CSS for Web
 
 ### Documentation
 
@@ -405,19 +405,27 @@ The test suite currently covers areas such as:
 - Favorite state
 - Favorite toggle
 
-From `backend/`, run the backend tests with:
+From `backend/`, run the backend tests in Git Bash:
 
 ```bash
-python -m pytest
+./.venv/Scripts/python.exe -m pytest
 ```
 
 For verbose output:
 
 ```bash
-python -m pytest -v
+./.venv/Scripts/python.exe -m pytest -v
 ```
 
-Frontend functionality is currently validated with manual acceptance testing in the WeChat Developer Tools.
+Mini Program functionality is validated in WeChat Developer Tools. The Web app uses Vitest and React Testing Library. From `apps/web/`, run:
+
+```bash
+npm test
+npm run typecheck
+npm run build
+```
+
+[Web CI](.github/workflows/web.yml) checks a clean install, unit tests, types, the production build, and the Chromium Playwright suite on Node.js 24.
 
 ---
 
@@ -425,28 +433,94 @@ Frontend functionality is currently validated with manual acceptance testing in 
 
 ### Shared FastAPI backend
 
-Use Python 3.13 to match CI. Run the following from the repository root in PowerShell, with `python` pointing to that interpreter. Run Alembic and Uvicorn from `backend/` so they use the same local `recipe_assistant.db` file.
+Use Python 3.13 to match CI. Run the following from the repository root in Git Bash, with `python` pointing to that interpreter. Run Alembic and Uvicorn from `backend/` so they use the same local `recipe_assistant.db` file.
 
-```powershell
-Set-Location backend
+```bash
+cd backend
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+./.venv/Scripts/python.exe -m alembic upgrade head
+./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --reload
 ```
 
-For an existing database, use the existing environment and review the pending Alembic revisions before applying them. The backend is available at `http://127.0.0.1:8000` and serves OpenAPI docs at `http://127.0.0.1:8000/docs`. To load recipes into a fresh development database, run `.\.venv\Scripts\python.exe -m scripts.import_recipes` from `backend/`. This command reads every JSON file in `seed_data/` and rolls back if any file fails validation.
+For an existing database, use the existing environment and review the pending Alembic revisions before applying them. The backend is available at `http://127.0.0.1:8000` and serves OpenAPI docs at `http://127.0.0.1:8000/docs`. To load recipes into a fresh development database, run `./.venv/Scripts/python.exe -m scripts.import_recipes` from `backend/`. This command reads every JSON file in `seed_data/` and rolls back if any file fails validation.
 
 ### WeChat Mini Program
 
-1. From the repository root, run `Set-Location miniprogram` and `npm ci`.
+1. From the repository root in Git Bash, run `cd miniprogram && npm ci`.
 2. If `project.config.json` is missing, copy `project.config.example.json` to `project.config.json` and set your WeChat AppID. Keep existing project configuration when it is already present.
 3. Start the shared backend, then import the `miniprogram/` directory in WeChat Developer Tools and compile for the desktop simulator. The current request URLs target `http://127.0.0.1:8000`. Use the simulator's local-development domain-check bypass if needed.
 4. For device testing, use a backend address reachable from the device and configure the request domain in WeChat. The current loopback setting is intended for the desktop simulator.
 
-### Web/PWA
+### Web app
 
-The Web/PWA will have independent dependencies, API configuration, and build commands under `apps/web/`. Its implementation milestone will add the directory and document its startup commands.
+Use Node.js 24 LTS and npm. Start the shared backend using the instructions above. In a separate Git Bash terminal at the repository root, run:
+
+```bash
+cd apps/web
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite proxies browser requests to `/api` to FastAPI at `http://127.0.0.1:8000`. The library and detail screens read the same data as the Mini Program. The API client validates incoming fields and reports connection failures, HTTP errors, malformed responses, and missing recipes.
+
+To change the API configuration, copy `apps/web/.env.example` to `apps/web/.env.local` and restart Vite:
+
+| Variable | Use |
+|---|---|
+| `API_PROXY_TARGET` | FastAPI origin used by Vite development and local preview, such as `http://127.0.0.1:8001`. |
+| `VITE_API_BASE_URL` | Public API prefix, default `/api`. Set this at build time for a controlled deployment with a different prefix. A separate API origin would require browser CORS support from that environment. Keep secrets out of this variable. |
+
+Build and preview locally from `apps/web/`:
+
+```bash
+npm run build
+npm run preview
+```
+
+The static output is written to `apps/web/dist/`. A controlled test host serving that output needs to forward the API path to FastAPI and serve `index.html` for direct visits to frontend routes such as `/recipes/recipe-001`. Configure HTTP revalidation for `index.html`, `sw.js`, and the manifest. Asset filenames under `/assets/` are content-hashed and can use immutable caching. Both local servers bind to loopback by default. Keep the current unauthenticated backend on loopback or behind controlled test access.
+
+Use **Apply filters** to combine title search, category, favorite-only, and title sorting. **Reset filters** restores the full library in backend order. Opening a recipe and returning preserves applied filters through the URL. The category selector uses values from the current backend recipe catalog.
+
+Favorites are shared recipe flags in the backend. Both clients read that flag and send `PUT /api/recipes/{recipe_id}/favorite` with the desired value. The Web app refreshes the current view after a write. Reopen or refresh the other client to see external changes. Verify this in a controlled environment by toggling a favorite in Web, reopening the Mini Program library against the same backend, and then reversing the change in the Mini Program and refreshing Web.
+
+The Web app can launch offline after its service worker has installed the app shell. Recipe content and favorite writes require a working connection to FastAPI. Recipe responses stay on the network. The app reloads recipe data when the browser reconnects and leaves unsent favorite changes for the user to retry.
+
+### Git Bash startup and verification
+
+With the backend environment already installed, start FastAPI in one Git Bash terminal:
+
+```bash
+cd backend
+./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --reload
+```
+
+In another Git Bash terminal, run from the repository root:
+
+```bash
+cd apps/web
+npm ci
+npm test
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm run preview
+```
+
+The PWA is registered in the production preview at `http://127.0.0.1:4173`. Use `npm run dev` for normal editing at port 5173. For backend regression tests in a separate terminal, run `cd backend && ./.venv/Scripts/python.exe -m pytest`. On macOS or Linux, the equivalent virtual-environment interpreter is `./.venv/bin/python`.
+
+### Install and verify the PWA
+
+- **Desktop Chrome or Edge.** Open the production preview online. Use the install action in the address bar or browser menu, then open Recipe Assistant from the launcher and check that it opens in its own window.
+- **iOS Safari.** Open the app on a controlled HTTPS test origin. In the Share menu, choose **Add to Home Screen** and enable **Open as Web App** when offered. Check the home-screen icon and launch from it to verify standalone display.
+- **Android Chrome.** On the same controlled HTTPS test origin, open the Chrome menu and choose **Install app** or **Add to Home screen**, depending on the browser. Confirm the icon and launch from the home screen.
+
+For each device, open a recipe directly while online. After the app shell has loaded and the service worker controls the page, disconnect the network and reopen the app. Check that the shell opens, recipe data shows a connection message, and favorite changes are unavailable. Reconnect and verify that the recipe data refreshes. To verify an update, leave the installed app open while deploying a second build to the same origin. Reopen or revisit it so the browser checks for the worker. When **Update app** appears, confirm that the current view remains open until you select it and that the refreshed view preserves applied filters.
+
+The service worker precaches the versioned app shell and static assets, including icons. Only library and recipe-detail navigations fall back to the shell. A downloaded update waits for the user's confirmation before it activates and reloads the page. Favorite writes have no offline queue and only proceed when the app is online.
+
+Use a private HTTPS test environment or a controlled HTTPS reverse proxy for real devices, with FastAPI kept private. The first visit needs connectivity to install the shell. A browser can evict cached assets or withhold installation controls. The app does not cache recipes for offline reading. [Browser installation guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 
 ---
 
@@ -526,7 +600,7 @@ PlantUML
 
 ## Roadmap
 
-The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. The next milestone is a responsive, installable Web/PWA recipe library. The Mini Program remains supported throughout development and continues as a long-term feature target.
+The [2.0 audit and architecture proposal](docs/Decisions/Recipe-Assistant-2.0-Audit.md) contains the prioritized backlog, release checks, and decisions for review. Phase 03.3 covers installation and the offline app shell. The Mini Program remains supported throughout development and continues as a long-term feature target.
 
 ## License
 
