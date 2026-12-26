@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { readLibraryQuery, recipeQueryParams } from '../api/recipe-query'
 import { getRecipes } from '../api/recipes'
 import type { RecipeFavorites } from '../api/use-recipe-favorites'
@@ -9,8 +9,10 @@ import { LibraryFilters } from '../components/LibraryFilters'
 import { RecipeCard } from '../components/RecipeCard'
 import { ErrorState, LoadingState } from '../components/RequestState'
 import type { RecipeSummary } from '../types/recipe'
+import { useLanguage } from '../i18n'
 
 export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavorites; online: boolean }) {
+  const { t, error } = useLanguage()
   const [params, setParams] = useSearchParams()
   const query = useMemo(() => readLibraryQuery(params), [params])
   const load = useCallback((signal: AbortSignal) => getRecipes(signal, query), [query])
@@ -41,8 +43,12 @@ export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavo
     <>
       <header className="library-hero">
         <div className="library-hero__copy">
-          <h1>Recipe library</h1>
-          <p>Find a saved recipe and open it for ingredients, prep, and cooking steps.</p>
+          <h1>{t('Recipe library')}</h1>
+          <p>{t('Find a saved recipe and open it for ingredients, prep, and cooking steps.')}</p>
+          <div className="editor-actions">
+            <Link className="button hero-action" to={{ pathname: '/recipes/new', search: params.toString() }}>{t('Create recipe')}</Link>
+            <Link className="button hero-action" to="/import">{t('Import JSON')}</Link>
+          </div>
         </div>
         <img src={kitchenBanner} alt="" width="900" height="600" fetchPriority="high" />
       </header>
@@ -58,12 +64,12 @@ export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavo
           }}
           onReset={() => { if (params.size) setParams({}) }}
         />
-        {favorites.error && <p className="library-feedback" role="alert">{favorites.error}</p>}
+        {favorites.error && <p className="library-feedback" role="alert">{error(favorites.error)}</p>}
         <div className="collection-heading">
-          <h2 id="collection-title">{narrowed ? 'Matching recipes' : 'All recipes'}</h2>
+          <h2 id="collection-title">{t(narrowed ? 'Matching recipes' : 'All recipes')}</h2>
           {state.status === 'success' && (
             <span role="status">
-              {refreshing ? 'Refreshing recipes…' : `${state.data.length} ${state.data.length === 1 ? 'recipe' : 'recipes'}`}
+              {refreshing ? t('Refreshing recipes…') : t(state.data.length === 1 ? '{count} recipe' : '{count} recipes', { count: state.data.length })}
             </span>
           )}
         </div>
@@ -73,8 +79,8 @@ export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavo
         )}
         {state.status === 'success' && (state.data.length === 0 ? (
           <div className="request-state">
-            <h3>{narrowed ? 'No matching recipes' : 'No recipes yet'}</h3>
-            <p>{narrowed ? 'Change or reset your filters to see more recipes.' : 'Recipes saved to the shared library will appear here.'}</p>
+            <h3>{t(narrowed ? 'No matching recipes' : 'No recipes yet')}</h3>
+            <p>{t(narrowed ? 'Change or reset your filters to see more recipes.' : 'Recipes saved to the shared library will appear here.')}</p>
           </div>
         ) : (
           <ul className="recipe-grid" aria-busy={refreshing || undefined}>

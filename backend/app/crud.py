@@ -1,7 +1,11 @@
+from uuid import uuid4
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import db_models
+from app.household_models import RecipeDraft
+from app.ingredient_rules import classifications
 from app.models import RecipeCreate
 
 
@@ -109,56 +113,24 @@ def generate_recipe_id(
 
 def create_recipe(
     db: Session,
-    recipe_create: RecipeCreate,
+    recipe_create: RecipeCreate | RecipeDraft,
 ) -> db_models.Recipe:
     recipe = db_models.Recipe(
-        id=generate_recipe_id(db),
+        id=f"web-{uuid4().hex}" if isinstance(recipe_create, RecipeDraft) else generate_recipe_id(db),
         title=recipe_create.title,
         category=recipe_create.category,
         servings=recipe_create.servings,
         is_favorite=False,
     )
 
-    recipe.ingredients = [
-        db_models.Ingredient(
-            position=index,
-            name=ingredient.name,
-            quantity=ingredient.quantity,
-            unit=ingredient.unit,
-        )
-        for index, ingredient
-        in enumerate(recipe_create.ingredients)
-    ]
-
-    recipe.preparation_tasks = [
-        db_models.PreparationTask(
-            position=index,
-            instruction=instruction,
-        )
-        for index, instruction
-        in enumerate(recipe_create.preparation_tasks)
-    ]
-
-    recipe.steps = [
-        db_models.CookingStep(
-            position=index,
-            instruction=step.instruction,
-        )
-        for index, step
-        in enumerate(recipe_create.steps)
-    ]
-
     db.add(recipe)
-    db.commit()
-    db.refresh(recipe)
-
-    return recipe
+    return update_recipe(db, recipe, recipe_create)
 
 
 def update_recipe(
     db: Session,
     recipe: db_models.Recipe,
-    recipe_update: RecipeCreate,
+    recipe_update: RecipeCreate | RecipeDraft,
 ) -> db_models.Recipe:
     recipe.title = recipe_update.title
     recipe.category = recipe_update.category
@@ -176,6 +148,7 @@ def update_recipe(
             )
             for index, ingredient
             in enumerate(recipe_update.ingredients)
+            if ingredient.quantity is not None
         ]
     )
 
@@ -204,6 +177,32 @@ def update_recipe(
             in enumerate(recipe_update.steps)
         ]
     )
+
+    if isinstance(recipe_update, RecipeDraft):
+        if recipe_update.cuisines is not None:
+            recipe.cuisines = classifications(recipe_update.cuisines)
+            recipe.cuisine = next(iter(recipe.cuisines), None)
+        elif "cuisine" in recipe_update.model_fields_set and recipe_update.cuisine != recipe.cuisine:
+            recipe.cuisines = classifications(
+                ([recipe_update.cuisine] if recipe_update.cuisine else []) + (recipe.cuisines or [])[1:]
+            )
+            recipe.cuisine = next(iter(recipe.cuisines), None)
+        if recipe_update.menu_roles is not None:
+            recipe.menu_roles = classifications(recipe_update.menu_roles)
+            recipe.dish_type = next(iter(recipe.menu_roles), None)
+        elif "dish_type" in recipe_update.model_fields_set and recipe_update.dish_type != recipe.dish_type:
+            recipe.menu_roles = classifications(
+                ([recipe_update.dish_type] if recipe_update.dish_type else []) + (recipe.menu_roles or [])[1:]
+            )
+            recipe.dish_type = next(iter(recipe.menu_roles), None)
+        recipe.tags = recipe_update.tags
+        recipe.preparation_minutes = recipe_update.preparation_minutes
+        recipe.cooking_minutes = recipe_update.cooking_minutes
+        recipe.unmeasured_ingredients = [
+            ingredient.model_dump() | {"position": index}
+            for index, ingredient in enumerate(recipe_update.ingredients)
+            if ingredient.quantity is None
+        ]
 
     db.commit()
     db.refresh(recipe)

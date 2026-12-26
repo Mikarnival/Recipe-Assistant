@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { RecipeQuery } from '../types/recipe'
+import { useLanguage } from '../i18n'
 
 export function LibraryFilters({ query, categories, categoriesUnavailable, onApply, onReset }: {
   query: RecipeQuery
@@ -10,6 +11,7 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
   onReset: () => void
 }) {
   const [edit, setEdit] = useState<{ source: RecipeQuery; values: RecipeQuery }>()
+  const { t } = useLanguage()
   const draft = edit?.source === query ? edit.values : query
   const options = [...new Set([...categories, draft.category].filter((value): value is string => Boolean(value)))]
     .sort((left, right) => left.localeCompare(right))
@@ -27,7 +29,7 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
   return (
     <form
       className="library-filters"
-      aria-label="Recipe filters"
+      aria-label={t('Recipe filters')}
       onSubmit={apply}
       onReset={(event) => {
         event.preventDefault()
@@ -36,7 +38,7 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
       }}
     >
       <label className="library-filters__search">
-        <span>Search by title</span>
+        <span>{t('Search by title')}</span>
         <input
           type="search"
           name="q"
@@ -46,14 +48,14 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
         />
       </label>
       <label>
-        <span>Category</span>
+        <span>{t('Category')}</span>
         <select name="category" value={draft.category ?? ''} onChange={(event) => change({ category: event.target.value })}>
-          <option value="">All categories</option>
+          <option value="">{t('All categories')}</option>
           {options.map((category) => <option key={category} value={category}>{category}</option>)}
         </select>
       </label>
       <label>
-        <span>Sort by</span>
+        <span>{t('Sort by')}</span>
         <select
           name="sort"
           value={draft.sort ?? ''}
@@ -62,9 +64,9 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
             change({ sort: sort === 'title_asc' || sort === 'title_desc' ? sort : undefined })
           }}
         >
-          <option value="">Default order</option>
-          <option value="title_asc">Title (A–Z)</option>
-          <option value="title_desc">Title (Z–A)</option>
+          <option value="">{t('Default order')}</option>
+          <option value="title_asc">{t('Title (A–Z)')}</option>
+          <option value="title_desc">{t('Title (Z–A)')}</option>
         </select>
       </label>
       <label className="library-filters__checkbox">
@@ -74,15 +76,15 @@ export function LibraryFilters({ query, categories, categoriesUnavailable, onApp
           checked={draft.favorite ?? false}
           onChange={(event) => change({ favorite: event.target.checked ? true : undefined })}
         />
-        Favorite recipes only
+        {t('Favorite recipes only')}
       </label>
       <div className="library-filters__actions">
-        <button className="button" type="submit">Apply filters</button>
-        <button className="button button--secondary" type="reset">Reset filters</button>
+        <button className="button" type="submit">{t('Apply filters')}</button>
+        <button className="button button--secondary" type="reset">{t('Reset filters')}</button>
       </div>
       {categoriesUnavailable && (
         <p className="library-filters__notice" role="status">
-          Could not load category options. Reset filters to try the full library.
+          {t('Could not load category options. Reset filters to try the full library.')}
         </p>
       )}
     </form>

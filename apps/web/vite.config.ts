@@ -39,7 +39,10 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{html,js,css,jpg,png}'],
           // Only browser navigations to the frontend routes receive the app shell.
           navigateFallback: '/index.html',
-          navigateFallbackAllowlist: [/^\/(?:\?|$)/, /^\/recipes\/[^/?]+\/?(?:\?|$)/],
+          navigateFallbackAllowlist: [
+            /^\/(?:\?|$)/, /^\/recipes\/[^/?]+(?:\/edit)?\/?(?:\?|$)/,
+            /^\/(?:import|menus|shopping)\/?(?:\?|$)/,
+          ],
           navigateFallbackDenylist: [/^\/api(?:[/?]|$)/],
           cleanupOutdatedCaches: true,
         },

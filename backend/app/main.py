@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app import crud
+from app import crud, planning, recipe_management, shopping
 from app.database import get_db
 from app.models import (
     FavoriteUpdate,
@@ -14,6 +14,9 @@ from app.models import (
 app = FastAPI(
     title="Recipe Assistant API",
 )
+app.include_router(recipe_management.router)
+app.include_router(planning.router)
+app.include_router(shopping.router)
 
 
 @app.get(

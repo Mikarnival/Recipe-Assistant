@@ -597,6 +597,28 @@ Yes
 
 ---
 
+### EP-05: Household MVP
+
+| Story | Acceptance criteria |
+|---|---|
+| US-021 Manage recipe metadata | Web creation and editing support cuisine, dish type, tags, preparation and cooking minutes, servings, and unmeasured ingredients. Saving through the Mini Program preserves the extended fields. |
+| US-022 Review a structured JSON import | Upload or paste one recipe. Invalid JSON and fields produce feedback. A valid draft opens for review and editing. Saving creates a new recipe and keeps any exported identity and favorite state out of the new record. |
+| US-023 Generate and manage a daily menu | Choose a date and one or more slots with optional dish types and positive serving counts. The saved menu uses distinct recipes and satisfies every slot or reports insufficient matches without creating a partial menu. Replace a single dish or change its servings without replacing other entries. |
+| US-024 Consolidate ingredients for shopping | Use the saved dish servings to scale measured ingredients. Merge normalized names in compatible units while preserving unknown amounts and units as separate entries. |
+| US-025 Maintain and copy a shopping list | Generate a saved list from a menu, add, edit or remove rows, and mark items needed, purchased or already available. Copy human-readable text. Revising the source menu preserves the saved list. Stale updates are rejected. |
+
+#### Household UAT acceptance criteria
+
+| Area | Acceptance criteria |
+|---|---|
+| US-021 Flexible classification | Recipes can store multiple cuisines, descriptive tags, and menu roles. Existing single values appear in the new editor. One recipe can qualify for several roles but appears only once per generated menu. |
+| US-023 Assign feasible menus | The generator can reassign a flexible recipe to another slot rather than rejecting a feasible request. Impossible and invalid combinations return feedback and leave any existing menu unchanged. Replace one dish, regenerate with new rules, or set a common serving count for all dishes. |
+| US-024 Scale from saved quantities | Recipe details and menu dishes show serving controls. Both calculate from the original quantities and servings. The menu displays combined ingredient requirements separately from the shopping list. Unknown amounts and incompatible units stay separate. |
+| US-025 Shop on mobile | Generate a shopping list from the menu. Items appear as readable rows with a purchase checkbox and an already-available control. Open an item for editing or remove it, add manual rows, optionally group rows by aisle labels, and filter to remaining items. |
+| US-026 Choose an interface language | Use EN or 中文 to switch navigation, controls, built-in classifications, validation feedback, and empty states. The app remembers the choice locally. Recipe names, directions, and custom labels remain as entered. |
+| US-027 Share remaining items | Share a readable text list of needed items through the system share sheet. If sharing is unavailable, copy the text or show selectable text. Purchased and available items are excluded. |
+| US-028 Reconcile menu changes | A pristine shopping list automatically follows menu changes. An edited list shows previous and current requirements and proposed shopping rows before confirmation. Manual items and changes survive. An increase above a completed amount becomes a separate needed row. Stale previews are rejected. |
+
 ## 4. Story Prioritization
 
 The table records the original product MVP priorities. See the [2.0 backlog and roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#prioritized-backlog-and-development-roadmap) for rollout order across the two official frontends. The Web/PWA begins with US-001 through US-006. Continuing Mini Program compatibility is part of each shared API release.
