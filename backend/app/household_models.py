@@ -42,6 +42,8 @@ class RecipeDraft(BaseModel):
     steps: list[DraftStep] = Field(min_length=1)
     cuisine: Text | None = None
     dish_type: Text | None = None
+    cuisines: list[Text] | None = None
+    menu_roles: list[Text] | None = None
     tags: list[Text] = Field(default_factory=list)
     preparation_minutes: int | None = Field(default=None, ge=0)
     cooking_minutes: int | None = Field(default=None, ge=0)
@@ -62,6 +64,8 @@ class ManagedRecipe(RecipeDetail):
     ingredients: list[StoredAmount]
     cuisine: str | None
     dish_type: str | None
+    cuisines: list[str]
+    menu_roles: list[str]
     tags: list[str]
     preparation_minutes: int | None
     cooking_minutes: int | None
@@ -78,6 +82,10 @@ class MenuRequest(BaseModel):
 
 class Versioned(BaseModel):
     version: Text
+
+
+class RegenerateMenu(MenuRequest, Versioned):
+    pass
 
 
 class ServingChange(Versioned):
@@ -104,6 +112,7 @@ class ShoppingItem(BaseModel):
     quantity: Quantity | None
     unit: str = ""
     status: Literal["needed", "purchased", "available"] = "needed"
+    group: Text | None = None
 
 
 class ShoppingUpdate(Versioned):
@@ -119,3 +128,27 @@ class ShoppingUpdate(Versioned):
 
 class Shopping(ShoppingUpdate):
     day: date
+
+
+class Requirement(StoredAmount):
+    source_key: str
+
+
+class MenuIngredients(BaseModel):
+    requirements: list[Requirement]
+    dishes: list[list[StoredAmount]]
+
+
+class ShoppingSourceItem(ShoppingItem):
+    source_key: str | None = None
+
+
+class ReconcileRequest(Versioned):
+    menu_version: Text
+
+
+class ShoppingPreview(ReconcileRequest):
+    previous: list[Requirement]
+    requirements: list[Requirement]
+    proposed: list[ShoppingSourceItem]
+    legacy: bool

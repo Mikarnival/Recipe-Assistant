@@ -41,6 +41,8 @@ class Recipe(Base):
 
     cuisine: Mapped[str | None] = mapped_column(String)
     dish_type: Mapped[str | None] = mapped_column(String)
+    cuisines: Mapped[list[str] | None] = mapped_column(JSON)
+    menu_roles: Mapped[list[str] | None] = mapped_column(JSON)
     tags: Mapped[list[str] | None] = mapped_column(JSON)
     preparation_minutes: Mapped[int | None] = mapped_column(Integer)
     cooking_minutes: Mapped[int | None] = mapped_column(Integer)
@@ -179,3 +181,4 @@ class ShoppingList(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     version: Mapped[str] = mapped_column(String, nullable=False)
     items: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
+    sync_state: Mapped[dict | None] = mapped_column(JSON)

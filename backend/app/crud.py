@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import db_models
 from app.household_models import RecipeDraft
+from app.ingredient_rules import classifications
 from app.models import RecipeCreate
 
 
@@ -178,8 +179,22 @@ def update_recipe(
     )
 
     if isinstance(recipe_update, RecipeDraft):
-        recipe.cuisine = recipe_update.cuisine
-        recipe.dish_type = recipe_update.dish_type
+        if recipe_update.cuisines is not None:
+            recipe.cuisines = classifications(recipe_update.cuisines)
+            recipe.cuisine = next(iter(recipe.cuisines), None)
+        elif "cuisine" in recipe_update.model_fields_set and recipe_update.cuisine != recipe.cuisine:
+            recipe.cuisines = classifications(
+                ([recipe_update.cuisine] if recipe_update.cuisine else []) + (recipe.cuisines or [])[1:]
+            )
+            recipe.cuisine = next(iter(recipe.cuisines), None)
+        if recipe_update.menu_roles is not None:
+            recipe.menu_roles = classifications(recipe_update.menu_roles)
+            recipe.dish_type = next(iter(recipe.menu_roles), None)
+        elif "dish_type" in recipe_update.model_fields_set and recipe_update.dish_type != recipe.dish_type:
+            recipe.menu_roles = classifications(
+                ([recipe_update.dish_type] if recipe_update.dish_type else []) + (recipe.menu_roles or [])[1:]
+            )
+            recipe.dish_type = next(iter(recipe.menu_roles), None)
         recipe.tags = recipe_update.tags
         recipe.preparation_minutes = recipe_update.preparation_minutes
         recipe.cooking_minutes = recipe_update.cooking_minutes
