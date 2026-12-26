@@ -39,6 +39,8 @@ export interface RecipeDraft extends Omit<RecipeDetail, 'id' | 'is_favorite' | '
   ingredients: RecipeAmount[]
   cuisine: string | null
   dish_type: string | null
+  cuisines?: string[] | null
+  menu_roles?: string[] | null
   tags: string[]
   preparation_minutes: number | null
   cooking_minutes: number | null

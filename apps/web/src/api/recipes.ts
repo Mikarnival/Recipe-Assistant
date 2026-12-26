@@ -66,6 +66,8 @@ function isDraft(value: unknown): value is RecipeDraft {
     && isArrayOf(value.steps, isStep)
     && (value.cuisine === null || typeof value.cuisine === 'string')
     && (value.dish_type === null || typeof value.dish_type === 'string')
+    && (value.cuisines == null || isArrayOf(value.cuisines, (item): item is string => typeof item === 'string'))
+    && (value.menu_roles == null || isArrayOf(value.menu_roles, (item): item is string => typeof item === 'string'))
     && isArrayOf(value.tags, (tag): tag is string => typeof tag === 'string')
     && (value.preparation_minutes === null || Number.isInteger(value.preparation_minutes))
     && (value.cooking_minutes === null || Number.isInteger(value.cooking_minutes))
@@ -130,6 +132,11 @@ export async function request<T>(
 
 export function getManagedRecipe(id: string, signal?: AbortSignal): Promise<ManagedRecipe> {
   return request(`/library/recipes/${encodeURIComponent(id)}`, isManagedRecipe, { signal })
+}
+
+export function getRecipeAmounts(id: string, servings: number, signal?: AbortSignal) {
+  return request(`/library/recipes/${encodeURIComponent(id)}/amounts?servings=${servings}`,
+    (value): value is RecipeAmount[] => isArrayOf(value, isRecipeAmount), { signal })
 }
 
 export function previewRecipe(draft: unknown): Promise<RecipeDraft> {

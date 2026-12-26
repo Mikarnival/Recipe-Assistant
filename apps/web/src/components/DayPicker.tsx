@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { useRecipeRequest } from '../api/use-recipe-request'
+import { useLanguage } from '../i18n'
 
 export function useSelectedDay() {
   const [params, setParams] = useSearchParams()
@@ -18,14 +19,15 @@ export function DayPicker({ day, setDay, loadDates, version }: {
   version: number
 }) {
   const { state } = useRecipeRequest(loadDates, version)
+  const { t } = useLanguage()
   return (
     <div className="editor detail-panel">
       <div className="editor-grid">
-        <label>Date<input type="date" value={day} onChange={(event) => setDay(event.target.value)} /></label>
-        <label>Saved dates
+        <label>{t('Date')}<input type="date" value={day} onChange={(event) => setDay(event.target.value)} /></label>
+        <label>{t('Saved dates')}
           <select value={state.status === 'success' && state.data.includes(day) ? day : ''}
             onChange={(event) => setDay(event.target.value)}>
-            <option value="">{state.status === 'error' ? 'Saved dates unavailable' : 'Choose a saved date'}</option>
+            <option value="">{t(state.status === 'error' ? 'Saved dates unavailable' : 'Choose a saved date')}</option>
             {state.status === 'success' && state.data.map((date) => <option key={date}>{date}</option>)}
           </select>
         </label>

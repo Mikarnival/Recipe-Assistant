@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { RecipeSummary } from '../types/recipe'
+import { useLanguage } from '../i18n'
 
 export function RecipeCard({ recipe, librarySearch, pending, refreshing, online, onToggleFavorite }: {
   recipe: RecipeSummary
@@ -10,6 +11,7 @@ export function RecipeCard({ recipe, librarySearch, pending, refreshing, online,
   onToggleFavorite: () => void
 }) {
   const locked = pending || refreshing || !online
+  const { t } = useLanguage()
 
   return (
     <article className="recipe-card">
@@ -24,16 +26,16 @@ export function RecipeCard({ recipe, librarySearch, pending, refreshing, online,
         <h3>{recipe.title}</h3>
       </Link>
       <div className="recipe-card__bottom">
-        <span>{recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}</span>
+        <span>{t(recipe.servings === 1 ? '{count} serving' : '{count} servings', { count: recipe.servings })}</span>
         <button
           className="favorite-toggle"
           type="button"
-          aria-label={`Favorite ${recipe.title}`}
+          aria-label={t('Favorite {title}', { title: recipe.title })}
           aria-pressed={recipe.is_favorite}
           aria-disabled={locked || undefined}
           onClick={() => { if (!locked) onToggleFavorite() }}
         >
-          {pending ? 'Saving…' : recipe.is_favorite ? '★ Favorite' : '☆ Favorite'}
+          {t(pending ? 'Saving…' : recipe.is_favorite ? '★ Favorite' : '☆ Favorite')}
         </button>
       </div>
     </article>

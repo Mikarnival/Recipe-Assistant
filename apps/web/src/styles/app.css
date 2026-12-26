@@ -409,6 +409,26 @@ p { line-height: 1.65; }
 .site-header nav { display: flex; flex-wrap: wrap; }
 .site-header__inner { flex-wrap: wrap; padding-block: .4rem; gap: .35rem; }
 .site-header nav a { padding-inline: .65rem; }
+.language-picker { display: flex; gap: .25rem; }
+.language-picker button, .classification-list button {
+  min-height: 2.75rem; min-width: 2.75rem; background: var(--paper); color: var(--ink);
+  border: 1px solid var(--line); border-radius: .4rem; cursor: pointer;
+}
+.language-picker button[aria-pressed='true'], .shopping-readable button[aria-pressed='true'] { background: #e6ebe0; }
+.classification-list, .shopping-rows { list-style: none; padding: 0; margin: .5rem 0; }
+.classification-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.classification-list li { display: flex; align-items: center; gap: .4rem; padding-left: .5rem; background: #e6ebe0; border-radius: .4rem; }
+.requirement-panel { margin-block: 1rem; }
+.shopping-row { padding-block: .7rem; border-bottom: 1px solid var(--line); }
+.shopping-readable { display: flex; flex-wrap: wrap; gap: .5rem .85rem; align-items: center; }
+.shopping-readable strong { min-width: 9rem; }
+.shopping-readable .button, .shopping-row > .button { margin-top: .25rem; }
+.editor .shopping-filter { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.editor .shopping-filter input { min-height: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--green); }
+@media (max-width: 32rem) {
+  .shopping-readable strong { min-width: 0; flex: 1 1 50%; overflow-wrap: anywhere; }
+  .shopping-readable > span { flex: 1 1 35%; }
+}
 
 @media (min-width: 22rem) and (max-width: 43.99rem) {
   .library-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

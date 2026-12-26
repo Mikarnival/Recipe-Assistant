@@ -450,9 +450,11 @@ For an existing database, use the existing environment and review the pending Al
 ### Household MVP
 
 - Use **Create recipe**, **Edit recipe**, or **Import JSON** in the Web library. Imports use the Web recipe fields listed under `/api/library/recipe-preview` in OpenAPI. The backend previews and validates the draft before any save. Omit an unknown ingredient quantity or use `null`.
-- In **Menus**, select a date and add dish slots with optional types and servings. Named types match the **Dish type** field on recipes, ignoring case and whitespace. Blank slots can use any recipe. The saved menu keeps a snapshot of its recipes.
-- From a saved menu, open **Shopping list** and generate a list. The backend scales recipe quantities and merges compatible metric mass, metric volume, or count units. Edit rows, set their status, save, or copy the text. A saved shopping list keeps its edits when the menu changes.
-- Web recipe management uses `/api/library`. Daily menus and shopping lists use `/api/menus` and `/api/shopping`. Legacy clients keep `/api/recipes` with its existing response shapes. Run the Alembic upgrade before starting the new backend. It adds nullable recipe columns and the menu and shopping tables.
+- Add **Cuisines**, **Descriptive tags**, and **Menu roles** independently. Choose built-in cuisines or roles or enter custom labels. The EN / 中文 switch remembers the interface language. Recipe text stays as entered.
+- In **Menus**, select a date and add slots with optional roles and servings. A recipe may qualify for multiple roles. The generator assigns distinct dishes and rejects impossible combinations. Use the recipe detail serving control, per-dish counts, or **Apply to all dishes** to calculate amounts from the original recipe.
+- Review **Ingredient requirements** in the menu before selecting **Generate Shopping List**. In the shopping list, edit an item only when needed, mark it purchased or already available, group rows by optional aisle labels, or show remaining items. **Share Shopping List** excludes purchased and available items and falls back to copying or selectable text.
+- Pristine shopping lists follow menu changes automatically. For an edited list, review the previous and current requirements and the proposed rows before applying changes. A purchased amount remains purchased and newly needed quantities appear separately. Older lists with no source history keep their existing rows during review.
+- Web recipe management uses `/api/library`. Daily menus and shopping lists use `/api/menus` and `/api/shopping`. Legacy clients keep `/api/recipes` with its existing response shapes. Run the Alembic upgrade before starting the new backend. The UAT migration adds nullable classification and shopping provenance columns.
 
 ### WeChat Mini Program
 

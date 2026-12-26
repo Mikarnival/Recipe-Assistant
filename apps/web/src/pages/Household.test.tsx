@@ -47,6 +47,7 @@ it('generates a daily menu with the submitted rules and replaces a single dish',
   let created = false
   const fetch = vi.fn(async (url: string, options?: RequestInit) => {
     if (url.endsWith('/menus')) return Response.json(created ? [day] : [])
+    if (url.endsWith('/requirements')) return Response.json({ requirements: [], dishes: [[]] })
     if (url.endsWith('/replacement')) {
       expect(JSON.parse(String(options?.body))).toEqual({ version: 'v1' })
       menu = { ...menu, version: 'v2', dishes: [{ ...menu.dishes[0], title: 'Broccoli' }] }
@@ -59,7 +60,7 @@ it('generates a daily menu with the submitted rules and replaces a single dish',
   vi.stubGlobal('fetch', fetch)
   openPage(`/menus?day=${day}`)
   await screen.findByRole('heading', { name: 'Generate a menu' })
-  fireEvent.change(screen.getByLabelText('Dish type 1'), { target: { value: 'Vegetable' } })
+  fireEvent.change(screen.getByLabelText('Menu role 1'), { target: { value: 'Vegetable' } })
   fireEvent.change(screen.getByLabelText('Servings 1'), { target: { value: '3' } })
   fireEvent.click(screen.getByRole('button', { name: 'Generate menu' }))
   fireEvent.click(await screen.findByRole('button', { name: `Replace ${detail.title}` }))
@@ -71,6 +72,7 @@ it('saves shopping status and manual items and copies readable text', async () =
   const shopping = { day, version: 'initial', items: [{ id: 'one', name: 'Flour', unit: 'g', quantity: 300, status: 'needed' }] }
   const fetch = vi.fn(async (url: string, options?: RequestInit) => {
     if (url.endsWith('/shopping')) return Response.json([day])
+    if (url.endsWith('/reconciliation')) return Response.json(null)
     return Response.json(options?.method === 'PUT'
       ? { ...shopping, items: JSON.parse(String(options.body)).items, version: 'saved' } : shopping)
   })
@@ -78,8 +80,7 @@ it('saves shopping status and manual items and copies readable text', async () =
   const clipboard = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { onLine: true, clipboard: { writeText: clipboard } })
   openPage(`/shopping?day=${day}`)
-  await screen.findByLabelText('Item 1')
-  fireEvent.change(screen.getByLabelText('Status for item 1'), { target: { value: 'purchased' } })
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Purchased Flour' }))
   fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
   fireEvent.change(screen.getByLabelText('Item 2'), { target: { value: 'Salt' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save list' }))
