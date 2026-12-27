@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -55,22 +55,98 @@ const shopping = {
   ],
 }
 
-it('shows readable rows, filters remaining items, and falls back to copying only remaining items', async () => {
+it('shows readable rows, filters remaining items, and offers explicit copy after a native share failure', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) =>
     Response.json(url.endsWith('/reconciliation') ? null : url.endsWith('/shopping') ? [] : shopping)))
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { onLine: true, share: vi.fn().mockRejectedValue(new Error('Unavailable')), clipboard: { writeText } })
   open('/shopping?day=2026-12-29')
   await screen.findByText('Flour')
-  expect(screen.queryByLabelText('Item 1')).toBeNull()
+  expect(screen.queryByLabelText('Ingredient name')).toBeNull()
   fireEvent.click(screen.getByRole('checkbox', { name: 'Show remaining only' }))
   fireEvent.click(screen.getByRole('checkbox', { name: 'Group items' }))
   expect(screen.getByRole('heading', { name: 'Baking' })).toBeTruthy()
   expect(screen.queryByText('Tea')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Share Shopping List' }))
+  fireEvent.click(screen.getByRole('button', { name: 'System share' }))
+  await screen.findByText('System sharing could not open. Copy the text to share it.')
+  expect(writeText).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Copy text' }))
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(
     'Remaining shopping items for 2026-12-29\n- Flour — 50 g',
   ))
+})
+
+it('opens the native share directly from the click and keeps the preview on cancellation', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    Response.json(url.endsWith('/reconciliation') ? null : url.endsWith('/shopping') ? [] : shopping)))
+  const share = vi.fn().mockRejectedValue(new DOMException('Dismissed', 'AbortError'))
+  const writeText = vi.fn()
+  vi.stubGlobal('navigator', { onLine: true, share, clipboard: { writeText } })
+  open('/shopping?day=2026-12-29')
+  fireEvent.click(await screen.findByRole('button', { name: 'Share Shopping List' }))
+  const text = 'Remaining shopping items for 2026-12-29\n- Flour — 50 g'
+  expect((screen.getByLabelText('Shopping list text') as HTMLTextAreaElement).value).toBe(text)
+  expect(share).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'System share' }))
+  expect(share).toHaveBeenCalledWith({ text })
+  await screen.findByText('No share completed. Try again or copy the text.')
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(writeText).not.toHaveBeenCalled()
+})
+
+it('offers a selectable preview when native sharing and clipboard access are unavailable', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    Response.json(url.endsWith('/reconciliation') ? null : url.endsWith('/shopping') ? [] : shopping)))
+  const share = vi.fn()
+  vi.stubGlobal('navigator', {
+    onLine: true, share, canShare: () => false,
+    clipboard: { writeText: vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')) },
+  })
+  open('/shopping?day=2026-12-29')
+  fireEvent.click(await screen.findByRole('button', { name: 'Share Shopping List' }))
+  expect((screen.getByRole('button', { name: 'System share' }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Copy text' }))
+  await screen.findByText('Clipboard access is unavailable. Select and copy the preview manually.')
+  const preview = screen.getByLabelText('Shopping list text') as HTMLTextAreaElement
+  expect(document.activeElement).toBe(preview)
+  expect(preview.selectionEnd - preview.selectionStart).toBe(preview.value.length)
+  expect(share).not.toHaveBeenCalled()
+})
+
+it('keeps purchase and availability distinct and saves only applied contextual changes', async () => {
+  const fetch = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/reconciliation')) return Response.json(null)
+    if (url.endsWith('/shopping')) return Response.json([])
+    return Response.json(options?.method === 'PUT'
+      ? { ...shopping, items: JSON.parse(String(options.body)).items, version: 'v2' } : shopping)
+  })
+  vi.stubGlobal('fetch', fetch)
+  open('/shopping?day=2026-12-29')
+  await screen.findByText('Completed (2)')
+  fireEvent.click(screen.getByText('Completed (2)'))
+  expect((screen.getByRole('checkbox', { name: 'Purchased Tea' }) as HTMLInputElement).checked).toBe(true)
+  expect((screen.getByRole('checkbox', { name: 'Purchased Salt' }) as HTMLInputElement).checked).toBe(false)
+  expect(screen.getByText('Already available')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Salt' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mark as needed' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Flour' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit item' }))
+  fireEvent.change(screen.getByLabelText('Ingredient name'), { target: { value: 'Discarded' } })
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Flour' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit item' }))
+  fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '75' } })
+  fireEvent.change(screen.getByLabelText('Ingredient group'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Done editing' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Tea' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove item' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save list' }))
+  await screen.findByText('Shopping list saved.')
+  const write = fetch.mock.calls.find(([, options]) => options?.method === 'PUT')
+  expect(JSON.parse(String(write?.[1]?.body))).toMatchObject({
+    version: 'v1', items: [{ name: 'Flour', quantity: 75, group: null }, { name: 'Salt', status: 'needed' }],
+  })
 })
 
 it('shows a reconciliation preview and sends both versions on explicit acceptance', async () => {
@@ -96,4 +172,64 @@ it('shows a reconciliation preview and sends both versions on explicit acceptanc
   expect(await screen.findByText('Shopping list saved.')).toBeTruthy()
   expect(fetch.mock.calls.find(([, options]) => options?.method === 'POST')?.[1]?.body)
     .toBe('{"version":"v1","menu_version":"menu-2"}')
+})
+
+it('confirms shopping list deletion in Chinese and preserves the list when the request fails', async () => {
+  let attempts = 0
+  const fetch = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === 'DELETE') {
+      attempts += 1
+      return attempts === 1 ? Response.json({ detail: 'Try again' }, { status: 503 }) : new Response(null, { status: 204 })
+    }
+    if (url.endsWith('/shopping')) return Response.json(attempts < 2 ? [shopping.day] : [])
+    if (url.endsWith('/reconciliation')) return Response.json(null)
+    return attempts < 2 ? Response.json(shopping) : Response.json({ detail: 'No shopping list for this date.' }, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetch)
+  localStorage.setItem('recipe-assistant-language', 'zh')
+  open('/shopping?day=2026-12-29')
+  async function confirmDialog() {
+    fireEvent.click(await screen.findByRole('button', { name: '购物清单操作' }))
+    fireEvent.click(screen.getByRole('button', { name: '删除购物清单' }))
+    return within(screen.getByRole('dialog', { name: '删除购物清单？' }))
+  }
+  fireEvent.click((await confirmDialog()).getByRole('button', { name: '取消' }))
+  expect(attempts).toBe(0)
+  expect(screen.getByText('Flour')).toBeTruthy()
+  const dialog = await confirmDialog()
+  fireEvent.click(dialog.getByRole('button', { name: '确认删除购物清单' }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('重试')
+  expect(screen.getByText('Flour')).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: '确认删除购物清单' }))
+  await waitFor(() => expect(screen.queryByText('Flour')).toBeNull())
+  expect(fetch.mock.calls.filter(([, options]) => options?.method === 'DELETE').map(([url]) => url))
+    .toEqual(['/api/shopping/2026-12-29?version=v1', '/api/shopping/2026-12-29?version=v1'])
+})
+
+it.each([404, 409])('refreshes the saved list after a deletion conflict with HTTP %s', async (status) => {
+  let attempted = false
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === 'DELETE') {
+      attempted = true
+      return Response.json({ detail: status === 404 ? 'No shopping list for this date.' : 'List changed.' }, { status })
+    }
+    if (url.endsWith('/shopping')) return Response.json(attempted && status === 404 ? [] : [shopping.day])
+    if (url.endsWith('/reconciliation')) return Response.json(null)
+    if (!attempted) return Response.json(shopping)
+    return status === 404
+      ? Response.json({ detail: 'No shopping list for this date.' }, { status })
+      : Response.json({ ...shopping, items: [{ ...shopping.items[0], name: 'Updated flour' }], version: 'v2' })
+  }))
+  open('/shopping?day=2026-12-29')
+  fireEvent.click(await screen.findByRole('button', { name: 'Shopping list actions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete shopping list' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm delete shopping list' }))
+  if (status === 404) {
+    expect(await screen.findByRole('heading', { name: 'No shopping list for this date' })).toBeTruthy()
+  } else {
+    const dialog = screen.getByRole('dialog')
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('List changed.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reload saved list' }))
+    expect(await screen.findByText('Updated flour')).toBeTruthy()
+  }
 })

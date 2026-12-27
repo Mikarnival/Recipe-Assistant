@@ -10,40 +10,67 @@ import { IngredientAmounts } from '../components/IngredientAmounts'
 import { RecipeApiError } from '../api/recipes'
 import { classification, roles, useLanguage } from '../i18n'
 
+type MenuRoleChoice = '' | (typeof roles)[number] | 'custom'
+type MenuSlotDraft = { role: MenuRoleChoice; customRole: string; servings: string }
+
+const emptySlot: MenuSlotDraft = { role: '', customRole: '', servings: '2' }
+
 function MenuBuilder({ day, menu, onChanged, cancel }: {
   day: string; menu?: Menu; onChanged: () => void; cancel?: () => void
 }) {
-  const [slots, setSlots] = useState(menu?.dishes.map((dish) => ({
-    dish_type: dish.dish_type ?? '', servings: String(dish.servings),
-  })) ?? [{ dish_type: '', servings: '2' }])
+  const [slots, setSlots] = useState<MenuSlotDraft[]>(() => menu?.dishes.map((dish) => {
+    const preset = roles.find((role) => role === dish.dish_type)
+    return {
+      role: preset ?? (dish.dish_type ? 'custom' : ''),
+      customRole: preset ? '' : dish.dish_type ?? '',
+      servings: String(dish.servings),
+    }
+  }) ?? [emptySlot])
   const { busy, error, run } = useAction()
   const { t } = useLanguage()
+
+  function updateSlot(index: number, patch: Partial<MenuSlotDraft>) {
+    setSlots((current) => current.map((slot, position) => position === index ? { ...slot, ...patch } : slot))
+  }
+
   return (
     <form className="detail-panel editor" onSubmit={(event) => { event.preventDefault(); void run(async () => {
-      const rules = slots.map(({ dish_type, servings }) => ({ dish_type: dish_type.trim() || null, servings: Number(servings) }))
+      const rules = slots.map(({ role, customRole, servings }) => ({
+        dish_type: (role === 'custom' ? customRole.trim() : role) || null, servings: Number(servings),
+      }))
       if (menu) await regenerateMenu(menu, rules)
       else await createMenu(day, rules)
       onChanged()
     }) }}>
       <h2>{t(menu ? 'Edit menu rules' : 'Generate a menu')}</h2>
-      <p>{t('Add one slot per dish. A blank role allows any recipe.')}</p>
+      <p>{t('Add one slot per dish. Choose Any menu role to allow any recipe.')}</p>
       <ActionError error={error} />
       {error?.status === 409 && <button className="button button--secondary" type="button" onClick={onChanged}>{t('Check for saved menu')}</button>}
       <fieldset disabled={busy} className="editor-fields">
-        <datalist id="menu-role-options">{roles.map((role) => <option key={role} value={role} label={t(role)} />)}</datalist>
         {slots.map((slot, index) => (
           <div className="editor-row" key={index}>
-            <label>{t('Menu role {count}', { count: index + 1 })}<input list="menu-role-options" value={slot.dish_type} placeholder={t('Any menu role')}
-              onChange={(event) => setSlots(slots.map((item, position) => position === index ? { ...item, dish_type: event.target.value } : item))} /></label>
+            <label>{t('Menu role {count}', { count: index + 1 })}
+              <select value={slot.role} onChange={(event) => updateSlot(index, { role: event.target.value as MenuRoleChoice })}>
+                <option value="">{t('Any menu role')}</option>
+                {roles.map((role) => <option key={role} value={role}>{t(role)}</option>)}
+                <option value="custom">{t('Custom menu role')}</option>
+              </select>
+            </label>
             <label>{t('Servings {count}', { count: index + 1 })}<input type="number" min={1} max={10000} required value={slot.servings}
-              onChange={(event) => setSlots(slots.map((item, position) => position === index ? { ...item, servings: event.target.value } : item))} /></label>
+              onChange={(event) => updateSlot(index, { servings: event.target.value })} /></label>
             <button type="button" className="button button--secondary" disabled={slots.length === 1}
               onClick={() => setSlots(slots.filter((_, position) => position !== index))}>{t('Remove slot {count}', { count: index + 1 })}</button>
+            {slot.role === 'custom' && (
+              <label className="menu-slot-custom">{t('Custom menu role {count}', { count: index + 1 })}
+                <input required pattern=".*\S.*" value={slot.customRole}
+                  onChange={(event) => updateSlot(index, { customRole: event.target.value })} />
+              </label>
+            )}
           </div>
         ))}
         <div className="editor-actions">
           <button type="button" className="button button--secondary" disabled={slots.length >= 20}
-            onClick={() => setSlots([...slots, { dish_type: '', servings: '2' }])}>{t('Add a dish slot')}</button>
+            onClick={() => setSlots([...slots, emptySlot])}>{t('Add a dish slot')}</button>
           <button type="submit" className="button">{t(busy ? 'Generating…' : menu ? 'Regenerate menu' : 'Generate menu')}</button>
           {cancel && <button type="button" className="button button--secondary" onClick={cancel}>{t('Cancel')}</button>}
         </div>

@@ -1,8 +1,8 @@
 from datetime import date
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, update
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -36,6 +36,16 @@ def shopping_row(day: date, db: Session) -> ShoppingList:
 @router.get("/{day}", response_model=Shopping, response_model_exclude_unset=True)
 def get_shopping(day: date, db: Session = Depends(get_db)) -> dict:
     return public_list(shopping_row(day, db))
+
+
+@router.delete("/{day}", status_code=204)
+def remove_shopping(day: date, version: str, db: Session = Depends(get_db)) -> Response:
+    check_version(shopping_row(day, db).version, version)
+    result = db.execute(delete(ShoppingList).where(ShoppingList.day == day, ShoppingList.version == version))
+    if result.rowcount != 1:
+        raise HTTPException(409, STALE_RECORD)
+    db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/{day}", response_model=Shopping, response_model_exclude_unset=True, status_code=201)

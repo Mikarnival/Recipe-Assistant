@@ -138,6 +138,10 @@ export function saveShopping(list: ShoppingList, items: ShoppingItem[]) {
   return request(`/shopping/${list.day}`, isShopping, jsonRequest('PUT', { version: list.version, items }))
 }
 
+export function deleteShopping(list: ShoppingList) {
+  return request(`/shopping/${list.day}?version=${encodeURIComponent(list.version)}`, noContent, { method: 'DELETE' })
+}
+
 export function getReconciliation(day: string, signal?: AbortSignal) {
   return request(`/shopping/${day}/reconciliation`, isReconciliation, { signal })
 }
