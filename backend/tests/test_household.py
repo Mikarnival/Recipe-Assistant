@@ -101,3 +101,46 @@ def test_shopping_edits_statuses_removals_and_stale_saves(client):
     assert client.put(SHOPPING, json={"version": generated["version"], "items": []}).status_code == 409
     duplicate = client.put(SHOPPING, json={"version": response.json()["version"], "items": [edited[0], edited[0]]})
     assert duplicate.status_code == 422
+
+
+def test_delete_shopping_keeps_menu_and_recipe_and_requires_explicit_regeneration(client):
+    recipe_id = create(client, "Cabbage", "Vegetable", [amount("Cabbage", 200, "g")])
+    recipe_url = f"/api/library/recipes/{recipe_id}"
+    recipe = client.get(recipe_url).json()
+    menu = client.post(MENU, json={"slots": [{"dish_type": "Vegetable", "servings": 2}]}).json()
+    shopping = client.post(SHOPPING).json()
+    items = shopping["items"] + [amount("Manual item", 1) | {"id": "manual"}]
+    saved = client.put(SHOPPING, json={"version": shopping["version"], "items": items}).json()
+
+    deleted = client.delete(SHOPPING, params={"version": saved["version"]})
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert client.get(SHOPPING).status_code == 404
+    assert client.get(f"{SHOPPING}/reconciliation").status_code == 404
+    assert client.get("/api/shopping").json() == []
+    assert client.get(MENU).json() == menu
+    assert client.get(recipe_url).json() == recipe
+    assert client.delete(SHOPPING, params={"version": saved["version"]}).status_code == 404
+
+    changed = client.patch(MENU, json={"version": menu["version"], "servings": 4})
+    assert changed.status_code == 200
+    assert client.get(SHOPPING).status_code == 404
+    assert client.get("/api/shopping").json() == []
+    regenerated = client.post(SHOPPING)
+    assert regenerated.status_code == 201
+    assert [(item["name"], item["quantity"]) for item in regenerated.json()["items"]] == [("Cabbage", 400)]
+    assert regenerated.json()["version"] != saved["version"]
+
+
+def test_delete_shopping_rejects_revisions_from_an_edited_or_replaced_list(client):
+    create(client, "Cabbage", "Vegetable")
+    client.post(MENU, json={"slots": [{"dish_type": "Vegetable", "servings": 2}]})
+    shopping = client.post(SHOPPING).json()
+    saved = client.put(SHOPPING, json={"version": shopping["version"], "items": []}).json()
+    assert client.delete(SHOPPING, params={"version": shopping["version"]}).status_code == 409
+    assert client.get(SHOPPING).json() == saved
+
+    assert client.delete(SHOPPING, params={"version": saved["version"]}).status_code == 204
+    regenerated = client.post(SHOPPING).json()
+    assert client.delete(SHOPPING, params={"version": saved["version"]}).status_code == 409
+    assert client.get(SHOPPING).json() == regenerated

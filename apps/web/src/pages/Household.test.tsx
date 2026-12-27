@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import { App } from '../App'
@@ -60,7 +60,8 @@ it('generates a daily menu with the submitted rules and replaces a single dish',
   vi.stubGlobal('fetch', fetch)
   openPage(`/menus?day=${day}`)
   await screen.findByRole('heading', { name: 'Generate a menu' })
-  fireEvent.change(screen.getByLabelText('Menu role 1'), { target: { value: 'Vegetable' } })
+  fireEvent.change(screen.getByLabelText('Menu role 1'), { target: { value: 'custom' } })
+  fireEvent.change(screen.getByLabelText('Custom menu role 1'), { target: { value: 'Vegetable' } })
   fireEvent.change(screen.getByLabelText('Servings 1'), { target: { value: '3' } })
   fireEvent.click(screen.getByRole('button', { name: 'Generate menu' }))
   fireEvent.click(await screen.findByRole('button', { name: `Replace ${detail.title}` }))
@@ -82,14 +83,17 @@ it('saves shopping status and manual items and copies readable text', async () =
   openPage(`/shopping?day=${day}`)
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Purchased Flour' }))
   fireEvent.click(screen.getByRole('button', { name: 'Add item' }))
-  fireEvent.change(screen.getByLabelText('Item 2'), { target: { value: 'Salt' } })
+  fireEvent.change(screen.getByLabelText('Ingredient name'), { target: { value: 'Salt' } })
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add item'}))
   fireEvent.click(screen.getByRole('button', { name: 'Save list' }))
   await screen.findByText('Shopping list saved.')
   const write = fetch.mock.calls.find(([, options]) => options?.method === 'PUT')
   expect(JSON.parse(String(write?.[1]?.body))).toMatchObject({
     version: 'initial', items: [{ name: 'Flour', status: 'purchased' }, { name: 'Salt', quantity: null, status: 'needed' }],
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Copy list' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Share Shopping List' }))
+  fireEvent.change(screen.getByLabelText('Include in share'), { target: { value: 'all' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Copy text' }))
   await waitFor(() => expect(clipboard).toHaveBeenCalledWith(
     `Shopping list for ${day}\n- Flour — 300 g (Purchased)\n- Salt — amount not specified (Needed)`,
   ))

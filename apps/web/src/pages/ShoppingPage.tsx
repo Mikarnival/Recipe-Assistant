@@ -1,17 +1,17 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { generateShopping, getReconciliation, getShopping, getShoppingDays, reconcileShopping, saveShopping } from '../api/household'
-import type { ItemStatus, Reconciliation, ShoppingItem, ShoppingList } from '../api/household'
+import { deleteShopping, generateShopping, getReconciliation, getShopping, getShoppingDays, reconcileShopping, saveShopping } from '../api/household'
+import type { Reconciliation, ShoppingItem, ShoppingList } from '../api/household'
+import { RecipeApiError } from '../api/recipes'
 import { useAction } from '../api/use-action'
 import { useRecipeRequest } from '../api/use-recipe-request'
 import { DayPicker, useSelectedDay } from '../components/DayPicker'
 import { IngredientAmounts } from '../components/IngredientAmounts'
 import { ActionError, ErrorState, LoadingState } from '../components/RequestState'
+import { ShoppingItemActions, ShoppingItemForm, ShoppingRows, shoppingStatuses } from '../components/ShoppingItems'
+import { ShoppingShare } from '../components/ShoppingShare'
+import { ShoppingSheet } from '../components/ShoppingSheet'
 import { useLanguage } from '../i18n'
-
-const statuses: Record<ItemStatus, string> = {
-  needed: 'Needed', purchased: 'Purchased', available: 'Already available',
-}
 
 function ReconciliationPanel({ preview, dirty, busy, onApply }: {
   preview: Reconciliation; dirty: boolean; busy: boolean; onApply: () => void
@@ -29,7 +29,7 @@ function ReconciliationPanel({ preview, dirty, busy, onApply }: {
       <h3>{t('Proposed shopping list')}</h3>
       {preview.proposed.length ? <ul className="shopping-rows">
         {preview.proposed.map((item) => <li key={item.id}>
-          <strong>{item.name}</strong> · {item.quantity ?? t('Amount not specified')} {item.unit} · {t(statuses[item.status])}
+          <strong>{item.name}</strong> · {item.quantity ?? t('Amount not specified')} {item.unit} · {t(shoppingStatuses[item.status])}
         </li>)}
       </ul> : <p>{t('No remaining items.')}</p>}
       {dirty && <p>{t('Save shopping edits before applying menu changes.')}</p>}
@@ -38,77 +38,87 @@ function ReconciliationPanel({ preview, dirty, busy, onApply }: {
   )
 }
 
-function ShoppingEditor({ list, reload }: { list: ShoppingList; reload: () => void }) {
+function DeleteShoppingDialog({ list, onClose, onDeleted, onReload }: {
+  list: ShoppingList; onClose: () => void; onDeleted: () => void; onReload: () => void
+}) {
+  const { t } = useLanguage()
+  const { busy, error, run } = useAction()
+
+  function confirm() {
+    void run(async () => {
+      try {
+        await deleteShopping(list)
+      } catch (failure) {
+        if (!(failure instanceof RecipeApiError && failure.status === 404)) throw failure
+      }
+      onDeleted()
+    })
+  }
+
+  return (
+    <ShoppingSheet title={t('Delete shopping list?')} onClose={() => { if (!busy) onClose() }}>
+      <p>{t('Delete the shopping list for {day} and all its items? The daily menu and recipes will be kept.', { day: list.day })}</p>
+      <ActionError error={error} />
+      <div className="editor-actions">
+        <button type="button" className="button button--secondary" disabled={busy} onClick={onClose}>{t('Cancel')}</button>
+        {error?.status === 409
+          ? <button type="button" className="button" onClick={onReload}>{t('Reload saved list')}</button>
+          : <button type="button" className="button button--danger" disabled={busy} onClick={confirm}>
+            {t(busy ? 'Deleting…' : 'Confirm delete shopping list')}
+          </button>}
+      </div>
+    </ShoppingSheet>
+  )
+}
+
+function ShoppingEditor({ list, reload, onChanged }: { list: ShoppingList; reload: () => void; onChanged: () => void }) {
   const [saved, setSaved] = useState(list)
   const [items, setItems] = useState(list.items)
-  const [editing, setEditing] = useState<string>()
+  const [sheet, setSheet] = useState<{ kind: 'add' | 'share' | 'list-actions' | 'delete' } | { kind: 'edit' | 'actions'; item: ShoppingItem }>()
+  const [removed, setRemoved] = useState(false)
   const [remainingOnly, setRemainingOnly] = useState(false)
   const [grouped, setGrouped] = useState(false)
-  const [copyStatus, setCopyStatus] = useState('')
-  const [manualCopy, setManualCopy] = useState('')
   const [revision, setRevision] = useState(0)
+  const listHeading = useRef<HTMLHeadingElement>(null)
   const { busy, error, run } = useAction()
   const { t } = useLanguage()
   const loadPreview = useCallback((signal: AbortSignal) => getReconciliation(list.day, signal), [list.day])
   const preview = useRecipeRequest(loadPreview, revision)
+  const closeSheet = () => setSheet(undefined)
 
   function change(id: string, patch: Partial<ShoppingItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item))
-    setCopyStatus('')
-    setManualCopy('')
   }
 
   const dirty = JSON.stringify(items) !== JSON.stringify(saved.items)
-  const visible = items.map((item, index) => ({ item, index }))
-    .filter(({ item }) => !remainingOnly || item.status === 'needed' || item.id === editing)
-  const groupedRows = new Map<string | null, typeof visible>()
-  for (const row of visible) {
-    const key = grouped ? row.item.group?.trim() || null : null
-    const existing = groupedRows.get(key)
-    if (existing) existing.push(row)
-    else groupedRows.set(key, [row])
+  const remaining = items.filter((item) => item.status === 'needed')
+  const completed = items.filter((item) => item.status !== 'needed')
+  const rowActions = {
+    grouped,
+    onPurchase: (item: ShoppingItem, checked: boolean) => {
+      if (item.status === 'needed' || !checked) listHeading.current?.focus({ preventScroll: true })
+      change(item.id, { status: checked ? 'purchased' : 'needed' })
+    },
+    onActions: (item: ShoppingItem) => setSheet({ kind: 'actions', item }),
   }
-  const remaining = items.filter((item) => item.status === 'needed' && item.name.trim())
 
   function accept(next: ShoppingList) {
     setSaved(next)
     setItems(next.items)
-    setEditing(undefined)
-    setCopyStatus('')
-    setManualCopy('')
     setRevision((value) => value + 1)
   }
 
-  async function share(shareRemaining: boolean) {
-    const title = t(shareRemaining ? 'Remaining shopping items for {day}' : 'Shopping list for {day}', { day: list.day })
-    const text = [title, ...(shareRemaining ? remaining : items).filter((item) => item.name.trim()).map((item) => {
-      const amount = [item.quantity === null ? t('amount not specified') : item.quantity, item.unit].filter(Boolean).join(' ')
-      return `- ${item.name.trim()} — ${amount}${shareRemaining ? '' : ` (${t(statuses[item.status])})`}`
-    })].join('\n')
-    setCopyStatus('')
-    setManualCopy('')
-    if (shareRemaining && navigator.share) {
-      try {
-        await navigator.share({ title, text })
-        return
-      } catch (failure) {
-        if (failure instanceof DOMException && failure.name === 'AbortError') return
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopyStatus(shareRemaining ? 'Remaining shopping items copied.' : 'Shopping list copied.')
-    } catch {
-      setManualCopy(text)
-    }
-  }
+  if (removed) return <LoadingState label="Loading shopping list…" />
 
   return (
-    <form className="detail-panel editor" onSubmit={(event) => {
-      event.preventDefault()
-      void run(async () => accept(await saveShopping(saved, items)))
-    }}>
-      <h2>{t('Shopping list for {day}', { day: list.day })}</h2>
+    <section className="detail-panel editor">
+      <header className="shopping-list-heading">
+        <h2 ref={listHeading} tabIndex={-1}>{t('Shopping list for {day}', { day: list.day })}</h2>
+        <button type="button" className="shopping-more" aria-haspopup="dialog" aria-label={t('Shopping list actions')}
+          disabled={busy} onClick={() => setSheet({ kind: 'list-actions' })}>
+          <span aria-hidden="true">⋯</span>
+        </button>
+      </header>
       <ActionError error={error} />
       {error?.status === 409 && <button className="button button--secondary" type="button" onClick={reload}>{t('Reload saved list')}</button>}
       {preview.state.status === 'error' && <ErrorState title="Could not check for menu changes" message={preview.state.error.message} retry={preview.retry} />}
@@ -118,81 +128,73 @@ function ShoppingEditor({ list, reload }: { list: ShoppingList; reload: () => vo
           const current = preview.state.data
           void run(async () => accept(await reconcileShopping(list.day, current)))
         }} />}
-      <fieldset disabled={busy} className="editor-fields">
-        <label className="shopping-filter">
-          <input type="checkbox" checked={remainingOnly} onChange={(event) => setRemainingOnly(event.target.checked)} />
-          {t('Show remaining only')}
-        </label>
-        <label className="shopping-filter">
-          <input type="checkbox" checked={grouped} onChange={(event) => setGrouped(event.target.checked)} />
-          {t('Group items')}
-        </label>
+      <fieldset disabled={busy} className="editor-fields" aria-label={t('Shopping items')}>
+        <div className="shopping-filters">
+          <label className="shopping-filter">
+            <input type="checkbox" checked={remainingOnly} onChange={(event) => setRemainingOnly(event.target.checked)} />
+            {t('Show remaining only')}
+          </label>
+          <label className="shopping-filter">
+            <input type="checkbox" checked={grouped} onChange={(event) => setGrouped(event.target.checked)} />
+            {t('Group items')}
+          </label>
+        </div>
         {items.length === 0 && <p>{t('No items yet. Add an item to start the list.')}</p>}
-        {items.length > 0 && visible.length === 0 && <p>{t('No remaining items.')}</p>}
-        {[...groupedRows].map(([group, rows]) => <section key={group ?? ''}>
-          {grouped && <h3>{group ?? t('Ungrouped')}</h3>}
-          <ul className="shopping-rows">{rows.map(({ item, index }) => (
-            <li key={item.id} className="shopping-row">
-              {editing === item.id ? (
-                <div className="editor-row shopping-item">
-                  <label>{t('Item {count}', { count: index + 1 })}<input required value={item.name} onChange={(event) => change(item.id, { name: event.target.value })} /></label>
-                  <label>{t('Quantity')}<input type="number" step="any" min={0} value={item.quantity ?? ''} placeholder={t('Unknown')}
-                    onChange={(event) => change(item.id, { quantity: event.target.value === '' ? null : Number(event.target.value) })} /></label>
-                  <label>{t('Unit')}<input value={item.unit} onChange={(event) => change(item.id, { unit: event.target.value })} /></label>
-                  <label>{t('Ingredient group')}<input value={item.group ?? ''}
-                    onChange={(event) => change(item.id, { group: event.target.value.trim() ? event.target.value : null })} /></label>
-                  <label>{t('Status')}<select aria-label={t('Status for item {count}', { count: index + 1 })} value={item.status}
-                    onChange={(event) => change(item.id, { status: event.target.value as ItemStatus })}>
-                    {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-                  </select></label>
-                  <button type="button" className="button button--secondary" disabled={!item.name.trim()} onClick={() => setEditing(undefined)}>{t('Done editing')}</button>
-                </div>
-              ) : (
-                <div className="shopping-readable">
-                  <strong>{item.name}</strong>
-                  <span>{item.quantity ?? t('Amount not specified')} {item.unit}</span>
-                  {!grouped && item.group && <span>{item.group}</span>}
-                  <label className="shopping-filter">
-                    <input type="checkbox" aria-label={t('Purchased {name}', { name: item.name })} checked={item.status === 'purchased'}
-                      onChange={(event) => change(item.id, { status: event.target.checked ? 'purchased' : 'needed' })} />
-                    {t('Purchased')}
-                  </label>
-                  <button type="button" className="button button--secondary" aria-pressed={item.status === 'available'}
-                    aria-label={t('Already available {name}', { name: item.name })}
-                    onClick={() => change(item.id, { status: item.status === 'available' ? 'needed' : 'available' })}>{t('Already available')}</button>
-                  <button type="button" className="button button--secondary" aria-label={t('Edit {name}', { name: item.name })}
-                    onClick={() => setEditing(item.id)}>{t('Edit item')}</button>
-                </div>
-              )}
-              <button type="button" className="button button--secondary" aria-label={t('Remove item {count}', { count: index + 1 })}
-                onClick={() => { setItems(items.filter((row) => row.id !== item.id)); setCopyStatus(''); setManualCopy('') }}>{t('Remove')}</button>
-            </li>
-          ))}</ul>
-        </section>)}
-        <div className="editor-actions">
-          <button type="button" className="button button--secondary" onClick={() => {
-            const id = crypto.randomUUID()
-            setItems([...items, { id, name: '', quantity: null, unit: '', status: 'needed' }])
-            setEditing(id)
-            setCopyStatus('')
-            setManualCopy('')
-          }}>{t('Add item')}</button>
-          <button type="submit" className="button" disabled={!dirty || items.some((item) => !item.name.trim())}>{t(busy ? 'Saving…' : 'Save list')}</button>
-          <button type="button" className="button button--secondary" disabled={!items.some((item) => item.name.trim())}
-            onClick={() => { void share(false) }}>{t('Copy list')}</button>
-          <button type="button" className="button button--secondary" disabled={remaining.length === 0}
-            onClick={() => { void share(true) }}>{t('Share Shopping List')}</button>
+        {items.length > 0 && remaining.length === 0 && <p>{t('No remaining items.')}</p>}
+        <ShoppingRows items={remaining} {...rowActions} />
+        {!remainingOnly && completed.length > 0 && (
+          <details className="shopping-completed">
+            <summary>{t('Completed ({count})', { count: completed.length })}</summary>
+            <ShoppingRows items={completed} {...rowActions} />
+          </details>
+        )}
+        <div className="editor-actions shopping-list-actions">
+          <button type="button" className="button button--secondary" aria-haspopup="dialog"
+            onClick={() => setSheet({ kind: 'add' })}>{t('Add item')}</button>
+          <button type="button" className="button button--secondary" aria-haspopup="dialog" disabled={!items.length}
+            onClick={() => setSheet({ kind: 'share' })}>{t('Share Shopping List')}</button>
+          <button type="button" className="button" disabled={!dirty} onClick={() => {
+            void run(async () => accept(await saveShopping(saved, items)))
+          }}>{t(busy ? 'Saving…' : 'Save list')}</button>
         </div>
       </fieldset>
       {!dirty && saved.version !== list.version && <p role="status">{t('Shopping list saved.')}</p>}
-      {copyStatus && <p role="status">{t(copyStatus)}</p>}
-      {manualCopy && <label>{t('Copy this text')}
-        <textarea readOnly rows={6} value={manualCopy} onFocus={(event) => event.target.select()} />
-      </label>}
-    </form>
+      {sheet?.kind === 'actions' && <ShoppingItemActions item={sheet.item} onClose={closeSheet}
+        onEdit={() => setSheet({ kind: 'edit', item: sheet.item })}
+        onRemove={() => {
+          setItems((current) => current.filter((item) => item.id !== sheet.item.id))
+          closeSheet()
+        }}
+        onAvailability={() => {
+          change(sheet.item.id, { status: sheet.item.status === 'available' ? 'needed' : 'available' })
+          closeSheet()
+        }} />}
+      {(sheet?.kind === 'add' || sheet?.kind === 'edit') && <ShoppingItemForm
+        item={sheet.kind === 'edit' ? sheet.item : undefined} onClose={closeSheet} onApply={(fields) => {
+          if (sheet.kind === 'edit') change(sheet.item.id, fields)
+          else {
+            const item: ShoppingItem = { id: crypto.randomUUID(), status: 'needed', ...fields }
+            setItems((current) => [...current, item])
+          }
+          closeSheet()
+        }} />}
+      {sheet?.kind === 'share' && <ShoppingShare day={list.day} items={items} onClose={closeSheet} />}
+      {sheet?.kind === 'list-actions' && (
+        <ShoppingSheet title={t('Shopping list actions')} onClose={closeSheet}>
+          <div className="shopping-menu">
+            <button type="button" className="button button--secondary" onClick={() => setSheet({ kind: 'delete' })}>
+              {t('Delete shopping list')}
+            </button>
+            <button type="button" className="button button--secondary" onClick={closeSheet}>{t('Cancel')}</button>
+          </div>
+        </ShoppingSheet>
+      )}
+      {sheet?.kind === 'delete' && <DeleteShoppingDialog list={saved} onClose={closeSheet}
+        onDeleted={() => { closeSheet(); setRemoved(true); onChanged() }}
+        onReload={() => { closeSheet(); onChanged() }} />}
+    </section>
   )
 }
-
 function GenerateShopping({ day, onChanged }: { day: string; onChanged: () => void }) {
   const { busy, error, run } = useAction()
   const { t } = useLanguage()
@@ -226,7 +228,7 @@ export function ShoppingPage() {
       {state.status === 'loading' && <LoadingState label="Loading shopping list…" />}
       {state.status === 'error' && (state.error.status === 404 ? <GenerateShopping key={day} day={day} onChanged={onChanged} />
         : <ErrorState title="Could not load the shopping list" message={state.error.message} retry={retry} />)}
-      {state.status === 'success' && <ShoppingEditor key={state.data.version} list={state.data} reload={retry} />}
+      {state.status === 'success' && <ShoppingEditor key={state.data.version} list={state.data} reload={retry} onChanged={onChanged} />}
     </>
   )
 }
