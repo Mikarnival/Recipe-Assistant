@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router'
 import { useRecipeFavorites } from './api/use-recipe-favorites'
 import { usePendingActions } from './api/use-action'
 import { NotFound } from './components/RequestState'
+import { ThemeSettings } from './components/ThemeSettings'
 import { MenuPage } from './pages/MenuPage'
 import { RecipeDetailPage } from './pages/RecipeDetailPage'
 import { RecipeEditorPage, RecipeImportPage } from './pages/RecipeEditorPage'
@@ -11,9 +12,10 @@ import { ShoppingPage } from './pages/ShoppingPage'
 import { PwaStatus } from './pwa/PwaStatus'
 import { useOnlineStatus } from './pwa/use-online-status'
 import { clearLocalizedValidation, LanguageProvider, localizeValidation, useLanguage, validationField } from './i18n'
+import { ThemeProvider } from './themes'
 
 export function App() {
-  return <LanguageProvider><AppContent /></LanguageProvider>
+  return <ThemeProvider><LanguageProvider><AppContent /></LanguageProvider></ThemeProvider>
 }
 
 function AppContent() {
@@ -59,6 +61,7 @@ function AppContent() {
             <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
             <button type="button" lang="zh-CN" aria-pressed={language === 'zh'} onClick={() => setLanguage('zh')}>中文</button>
           </div>
+          <ThemeSettings />
         </div>
       </header>
       <main className="site-main" id="main-content" ref={main} tabIndex={-1}

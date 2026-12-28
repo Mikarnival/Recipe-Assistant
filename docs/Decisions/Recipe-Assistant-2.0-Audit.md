@@ -2,6 +2,8 @@
 
 **Status:** For architecture review. The WeChat Mini Program remains an official, long-term frontend. The next development priority is an independent responsive Web/PWA frontend. New Mini Program feature work may pause during Web/PWA delivery. Its maintenance and compatibility checks continue. Preserve its source, configuration, assets, functionality, and project path. Any relocation requires separate review and explicit approval.
 
+The opening status and repository audit describe the original baseline. The [post-MVP development roadmap](#post-mvp-development-roadmap) records the current sequence of planned work.
+
 ## Repository audit
 
 The audit ran on `feature/sqlite-persistence` at `a114873`. The working tree already contained untracked `.codex/` content and two local recipe JSON files. The audit preserved those files.
@@ -80,6 +82,21 @@ Create `apps/web/` when Web/PWA implementation begins. Keep the two frontend dep
 | P2 · Ongoing Mini Program development | Resume new Mini Program features after the Web/PWA milestone and review shared features for rollout. | Map selected backlog items to Mini Program screens using the same API. Check current mini-program releases whenever a shared endpoint or data model changes. |
 | Later · Recipe schema compatibility | Review the import rejection of the local `toothpick_beef_recipe.json` alongside the AI recipe extraction work. The current schema expects a string ID, a positive integer serving count, and preparation tasks as strings. | Define which alternate shapes can be normalized without guessing. Return field-level errors for ambiguous input and add a sanitized example to the extraction evaluation dataset. Existing valid imports continue to pass. |
 | Later | User-facing recipe import from text, JSON, images, and video. Supermarket product links, pricing, pack-size and basket comparisons. AI extraction, validation, ingredient normalization assistance, recommendations, and natural-language interaction. | Keep these outside the initial delivery. Price comparisons require reliable data sources. Evaluate AI extraction against a golden dataset. Deterministic calculations remain backend code. |
+
+## Post-MVP development roadmap
+
+The initial delivery backlog above preserves the original 2.0 scope. The eight stages below describe planned work after the Household MVP. Stage 1 is at the visual review checkpoint. Production theme implementation and all later stages are pending. [Household MVP progress](../Product/MVP-Progress.md) · [Post-MVP stories](../Product/UserStories.md#planned-post-mvp-stories)
+
+| Stage | Planned capability | Scope and dependencies |
+|---|---|---|
+| 1 | Multi-theme UI design and implementation | Web implementation available for physical-device acceptance. Paper Kitchen is the default, with Pixel Kitchen available in Settings. Theme IDs, tokens, presentation, and local preferences stay in the Web client. Navigation, workflow state, API calls, SQLite, and the Mini Program remain independent of appearance. |
+| 2 | Meal Journal and cooking history | Record confirmed or manually entered actual meals. Show daily and weekly history separately from the daily menu. Decide the API and data model in this stage. |
+| 3 | Recipe collection and discovery | Build illustrated collections, cooking frequency, and discovery views from real meal records introduced in Stage 2. Keep the existing recipe library and saved favorites available. |
+| 4 | Food collection challenges and achievements | Add optional weekly goals, qualifying meal-driven tiles, three-dish collections, points, and achievements. Use stable meal record identities to make reward processing idempotent. Verify that ordinary workflows remain independent of challenges. |
+| 5 | Multi-user accounts and household collaboration | Define identity, household membership, access, and concurrent editing behavior. Account-based theme preference synchronization can be evaluated once account ownership exists. |
+| 6 | Production deployment and continuous delivery | Establish release checks and deployment and recovery procedures after access and data handling requirements are defined. |
+| 7 | AI-assisted recipe extraction and recommendation | Validate extracted drafts and recommendations with representative evaluation data. Keep recipe quantities and deterministic calculations under the existing validation rules. |
+| 8 | Supermarket price and shopping integration | Evaluate reliable product and price sources, then design unit, pack-size, and basket comparisons. |
 
 ## Decisions for review
 

@@ -1,6 +1,9 @@
 export const zh: Record<string, string> = {
   'Library': '食谱库', 'Menus': '菜单', 'Shopping': '购物', 'Primary': '主导航',
   'Language': '语言', 'Skip to content': '跳到内容', 'Recipe Assistant': '食谱助手',
+  'Settings': '设置', 'Appearance': '外观',
+  'Paper Kitchen': '纸感厨房', 'Pixel Kitchen': '像素厨房',
+  'Black-and-white comic outlines': '黑白漫画轮廓', 'Retro inventory and pixel food icons': '复古食谱陈列与像素食物图标',
   'Recipe library': '食谱库', 'Recipe Library | Recipe Assistant': '食谱库 | 食谱助手',
   'Find a saved recipe and open it for ingredients, prep, and cooking steps.': '打开已保存的食谱，查看食材、准备工作和烹饪步骤。',
   'Create recipe': '新建食谱', 'Edit recipe': '编辑食谱', 'Delete recipe': '删除食谱', 'Import JSON': '导入 JSON',

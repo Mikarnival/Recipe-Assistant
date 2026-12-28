@@ -78,3 +78,9 @@ The shopping list stores its items and reconciliation state in the same row. The
 - QR codes for those same controlled links. Give links and QR codes the same expiry and revocation behavior, and ensure recipients can view only the selected list.
 - Household collaboration with authenticated membership, roles and invitations. Design synchronization for concurrent purchases and edits, including conflict handling and clear pending-state feedback.
 - Keep these changes behind a designed access layer before releasing shareable links. The current unauthenticated API stays on private infrastructure.
+
+## Post-MVP design checkpoint
+
+The initial UI audit, skill evaluation, baseline screenshots, and prototype rounds are complete. The Web app now offers Paper Kitchen as the default and Pixel Kitchen as an optional theme. Settings applies the preference in place and stores it in the browser independently of language and recipe data. Physical iPhone acceptance remains pending. [Theme documentation](../Design/UI-Design-System.md)
+
+Meal Journal, recipe collection and discovery, optional cooking challenges, accounts and collaboration, production delivery, AI assistance, and supermarket integration are planned. Theme proposals use no achievement state or meal history as live product data. [Product direction](Vision.md#11-planned-product-directions) · [Post-MVP stories](UserStories.md#planned-post-mvp-stories) · [Development roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#post-mvp-development-roadmap)

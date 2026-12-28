@@ -4,7 +4,6 @@ import { readLibraryQuery, recipeQueryParams } from '../api/recipe-query'
 import { getRecipes } from '../api/recipes'
 import type { RecipeFavorites } from '../api/use-recipe-favorites'
 import { useRecipeRequest } from '../api/use-recipe-request'
-import kitchenBanner from '../assets/kitchen-banner.jpg'
 import { LibraryFilters } from '../components/LibraryFilters'
 import { RecipeCard } from '../components/RecipeCard'
 import { ErrorState, LoadingState } from '../components/RequestState'
@@ -44,13 +43,11 @@ export function RecipeLibraryPage({ favorites, online }: { favorites: RecipeFavo
       <header className="library-hero">
         <div className="library-hero__copy">
           <h1>{t('Recipe library')}</h1>
-          <p>{t('Find a saved recipe and open it for ingredients, prep, and cooking steps.')}</p>
           <div className="editor-actions">
             <Link className="button hero-action" to={{ pathname: '/recipes/new', search: params.toString() }}>{t('Create recipe')}</Link>
             <Link className="button hero-action" to="/import">{t('Import JSON')}</Link>
           </div>
         </div>
-        <img src={kitchenBanner} alt="" width="900" height="600" fetchPriority="high" />
       </header>
 
       <section className="library-collection" aria-labelledby="collection-title">
