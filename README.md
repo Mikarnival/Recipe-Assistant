@@ -471,6 +471,8 @@ Physical iPhone UAT passed for the latest sharing implementation except for text
 
 ### Web app
 
+Open **Settings → Appearance** to switch between **Paper Kitchen** and **Pixel Kitchen**. Paper Kitchen is the default. The change applies in place and the browser remembers your selection separately from the language. The recipe and shopping workflows are shared by both themes.
+
 Use Node.js 24 LTS and npm. Start the shared backend using the instructions above. In a separate Git Bash terminal at the repository root, run:
 
 ```bash

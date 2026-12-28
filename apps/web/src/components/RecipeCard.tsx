@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { RecipeSummary } from '../types/recipe'
 import { useLanguage } from '../i18n'
+import { themes, useTheme } from '../themes'
 
 export function RecipeCard({ recipe, librarySearch, pending, refreshing, online, onToggleFavorite }: {
   recipe: RecipeSummary
@@ -12,6 +13,8 @@ export function RecipeCard({ recipe, librarySearch, pending, refreshing, online,
 }) {
   const locked = pending || refreshing || !online
   const { t } = useLanguage()
+  const { theme } = useTheme()
+  const art = themes[theme].recipeArt?.[recipe.id]
 
   return (
     <article className="recipe-card">
@@ -19,6 +22,11 @@ export function RecipeCard({ recipe, librarySearch, pending, refreshing, online,
         to={{ pathname: `/recipes/${encodeURIComponent(recipe.id)}`, search: librarySearch }}
         className="recipe-card__link"
       >
+        {theme === 'pixel-kitchen' && (
+          <span className="recipe-card__art" aria-hidden="true">
+            {art ? <img src={art} alt="" width={24} height={24} /> : <span className="recipe-card__fallback" />}
+          </span>
+        )}
         <div className="recipe-card__top">
           <span className="category">{recipe.category}</span>
           <span className="recipe-card__arrow" aria-hidden="true">↗</span>
