@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>食谱助手 · 双主题对比</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 66rem; padding: clamp(1rem, 3vw, 2rem); background: #fff; color: #000; font: 1rem/1.6 system-ui, sans-serif; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.15; }
+    h2 { margin: 0; font-size: 1.23rem; }
+    a { color: inherit; text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1.35rem; padding-block: .85rem; border-block: 1px solid #000; }
+    label { display: grid; gap: .2rem; }
+    select, .controls a, .tile a { min-height: 44px; font: inherit; }
+    select { color: inherit; background: #fff; border: 1px solid #000; border-radius: .25rem; padding-inline: .5rem; }
+    .controls a, .tile a { display: inline-flex; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.3rem; }
+    .tile { display: flex; flex-direction: column; min-width: 0; border-top: 2px solid #000; padding-top: .65rem; }
+    .tile p { margin: .25rem 0 .45rem; }
+    .tile .snapshot { display: block; margin-top: auto; border: 1px solid #000; background: #fff; }
+    .snapshot img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
+  </style>
+</head>
+<body>
+  <h1>食谱助手 · 双主题对比</h1>
+  <p>对比同一份示例食谱与购物清单。点击 390 px 截图查看全图。</p>
+  <div class="controls">
+    <label>页面 <select id="screen"><option value="library">食谱库</option><option value="shopping">购物清单</option></select></label>
+    <label>界面语言 <select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label>
+    <a href="index.html?v=9#paper-kitchen/library/zh">打开主题切换原型</a>
+  </div>
+  <main class="grid">
+    <section class="tile" data-theme="paper-kitchen" data-capture="paper">
+      <h2>纸感厨房</h2><p>黑白漫画风。粗细线条、反白控件和短硬投影区分操作与正文。</p>
+      <a class="open-preview" href="index.html?v=9#paper-kitchen/library/zh">打开纸感厨房</a>
+      <a class="snapshot" href="assets/review/paper-library.webp?v=9"><img src="assets/review/paper-library.webp?v=9" alt="纸感厨房 · 食谱库截图"></a>
+    </section>
+    <section class="tile" data-theme="pixel-kitchen" data-capture="pixel">
+      <h2>像素厨房</h2><p>深色像素边框、原创食物图标和双列陈列。每道食谱都可打开。</p>
+      <a class="open-preview" href="index.html?v=6#pixel-kitchen/library/zh">打开像素厨房</a>
+      <a class="snapshot" href="assets/review/pixel-library.webp"><img src="assets/review/pixel-library.webp" alt="像素厨房 · 食谱库截图"></a>
+    </section>
+  </main>
+  <p>纸感厨房桌面截图：
+    <a href="assets/review/paper-library-desktop.webp?v=9">食谱库</a> ·
+    <a href="assets/review/paper-shopping-desktop.webp?v=9">购物清单</a>
+  </p>
+  <p>纸感厨房交互截图：
+    <a href="assets/review/paper-library-filters.webp?v=9">展开筛选</a> ·
+    <a href="assets/review/paper-shopping-sheet.webp?v=9">购物操作面板</a>
+  </p>
+  <script>
+    for (const control of document.querySelectorAll('select')) {
+      control.addEventListener('change', () => {
+        const screen = document.querySelector('#screen').value
+        const language = document.querySelector('#language').value
+        for (const tile of document.querySelectorAll('.tile')) {
+          const theme = tile.dataset.theme
+          const suffix = language === 'en' ? '-en' : ''
+          const file = `assets/review/${tile.dataset.capture}-${screen}${suffix}.webp${theme === 'paper-kitchen' ? '?v=9' : ''}`
+          const snapshot = tile.querySelector('.snapshot')
+          const image = snapshot.querySelector('img')
+          snapshot.href = file
+          image.src = file
+          image.alt = `${tile.querySelector('h2').textContent} · ${document.querySelector('#screen').selectedOptions[0].textContent}截图`
+          tile.querySelector('.open-preview').href = `index.html?v=9#${theme}/${screen}/${language}`
+        }
+      })
+    }
+  </script>
+</body>
+</html>
