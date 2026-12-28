@@ -4,7 +4,7 @@
 
 This document describes the initial user stories for the Recipe Assistant project.
 
-The stories are grouped by epic and represent the functional requirements of the first product version (MVP).
+The stories are grouped by epic. The original MVP requirements and the planned post-MVP stories are documented separately.
 
 ---
 
@@ -16,6 +16,11 @@ The stories are grouped by epic and represent the functional requirements of the
 | EP-02 | Recipe Import| Create recipes manually or import them from external sources.|
 | EP-03 | Cooking Experience| Guide users through the cooking process with clear step-by-step instructions.|
 | EP-04 | Personalization| Customize recipes according to personal preferences and kitchen tools.|
+| EP-05 | Household MVP | Manage daily menus and household shopping. |
+| EP-06 | Appearance | Choose a visual theme for the Web/PWA. Planned. |
+| EP-07 | Meal Journal | Record actual meals and see cooking history. Planned. |
+| EP-08 | Recipe Collection and Discovery | Collect illustrated recipes and discover dishes through cooking history. Planned. |
+| EP-09 | Food Collection Challenges | Set optional goals and earn collection rewards from real meal records. Planned. |
 
 ---
 
@@ -618,6 +623,19 @@ Yes
 | US-026 Choose an interface language | Use EN or 中文 to switch navigation, controls, built-in classifications, validation feedback, and empty states. The app remembers the choice locally. Recipe names, directions, and custom labels remain as entered. |
 | US-027 Share remaining items | Share a readable text list of needed items through the system share sheet. If sharing is unavailable, copy the text or show selectable text. Purchased and available items are excluded. |
 | US-028 Reconcile menu changes | A pristine shopping list automatically follows menu changes. An edited list shows previous and current requirements and proposed shopping rows before confirmation. Manual items and changes survive. An increase above a completed amount becomes a separate needed row. Stale previews are rejected. |
+
+### Planned post-MVP stories
+
+These stories describe future Web/PWA behavior. The order and scope gates are defined in the [post-MVP development roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#post-mvp-development-roadmap).
+
+| Story | User goal | Acceptance criteria |
+|---|---|---|
+| US-029 · EP-06 · Choose a theme | As a household cook, I want my preferred appearance without disrupting the task at hand. | Switch among four themes in place. All actions and records stay available. Preserve the active screen, language, filters, menu and shopping state, and unsaved form input where possible. Remember the choice locally across sessions. Account synchronization is deferred until multi-user support. |
+| US-030 · EP-07 · Record an actual meal | As a household cook, I want to record what I actually prepared or ate. | Confirm a dish from a saved daily menu or create a manual record for a meal outside the plan. Keeping or editing a menu entry does not record an actual meal. |
+| US-031 · EP-07 · Review meal history | As a household cook, I want to look back on past meals. | Show daily and weekly views that identify actual meal records separately from planned dishes. |
+| US-032 · EP-08 · Collect and discover recipes | As a household cook, I want to browse illustrated recipes and see which ones I have tried. | Show saved recipes, tried recipes, and frequently cooked recipes as distinct states. An actual cooking or meal record can unlock a collection entry. Show recipe history and cooking frequency, and surface recipes users have yet to try. Saving a recipe alone does not count as cooking it. |
+| US-033 · EP-09 · Set a weekly challenge | As a household cook, I want an optional cooking or food-variety goal suited to my household. | Opt in to a goal based on vegetables, protein dishes, cuisines, new recipes, ingredient exploration, or user-defined criteria. Participation never gates recipe, menu, or shopping actions. Goals reward variety and exploration without encouraging excessive consumption or penalizing food choices. |
+| US-034 · EP-09 · Complete a food tile collection | As a challenge participant, I want to collect tiles by preparing real meals and see my progress. | Eligible actual meal records create tiles. A simple match-three-inspired interaction can complete a set of three qualifying dishes and earn virtual points or achievements. Reprocessing or editing the same meal record cannot create duplicate rewards for the same challenge. Planned meals are ineligible on their own. |
 
 ## 4. Story Prioritization
 

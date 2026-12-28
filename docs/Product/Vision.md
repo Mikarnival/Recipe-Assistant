@@ -6,7 +6,7 @@ Recipe Assistant is a mobile cooking assistant that transforms recipe informatio
 
 Instead of forcing users to repeatedly watch videos or search through recipe posts while cooking, the application organizes ingredients, preparation tasks, and cooking steps into a clear workflow that is easy to follow.
 
-The WeChat Mini Program is an official, long-term frontend. The next release priority is an independent responsive Web/PWA, backed by the same FastAPI service and database. Both frontends support the same product vision for managing recipes and cooking from structured instructions.
+The WeChat Mini Program is an official, long-term frontend. The independent responsive Web/PWA uses the same FastAPI service and database. Both frontends support the same product vision for managing recipes and cooking from structured instructions.
 
 ---
 
@@ -137,3 +137,14 @@ Comments:
 - Add the sentence "Video recipes are optimized for watching, but not for cooking."
 - Narrow the definition of the primary user.
 - Add two open questions about recipe editing and privacy.
+
+## 11. Planned product directions
+
+The Household MVP now covers daily menus and shopping lists. The out-of-scope list above records the initial release boundary. Current progress and the planned rollout are tracked separately. [Household MVP progress](MVP-Progress.md) · [Post-MVP roadmap](../Decisions/Recipe-Assistant-2.0-Audit.md#post-mvp-development-roadmap)
+
+- **Customizable appearance.** Let Web/PWA users choose a visual theme and keep it across sessions. Every theme offers the same workflows and uses the same recipes, menus, and shopping data. Account-based preference synchronization may follow multi-user support.
+- **Meal Journal.** Record meals actually prepared or eaten by confirming dishes from a daily menu or adding an entry manually. Daily and weekly history will distinguish planned dishes from actual meals.
+- **Recipe Collection and Discovery.** Present recipes as collectible food illustrations. Keep saved, tried, and frequently cooked recipes distinct. Actual cooking or meal records can unlock collection entries and build recipe history and cooking-frequency views. The collection can surface unfamiliar recipes while ordinary browsing stays available.
+- **Food Collection Challenges.** Let users opt into their own weekly cooking or food-variety goals and collect tiles based on real meal records. Completing three qualifying dishes can award virtual points or achievements through a simple match-three-inspired interaction. Goals can cover vegetables, protein dishes, cuisines, new recipes, ingredients, or a user-defined mix. Each meal record can earn a qualifying reward only once per challenge. Normal recipe, menu, and shopping workflows remain available outside challenges. Goals reward variety independently of portion size or meal volume and respect individual food choices.
+
+These are planned extensions. The current design review covers the visual themes and leaves the remaining product directions for later development.
