@@ -55,6 +55,58 @@ const shopping = {
   ],
 }
 
+it('localizes shopping units in Chinese, including the share preview', async () => {
+  const list = { ...shopping, items: [
+    { id: 'eggs', name: '鸡蛋', unit: 'piece', quantity: 2, status: 'needed' },
+    { id: 'water', name: '水', unit: 'ml', quantity: 250, status: 'needed' },
+    { id: 'tofu', name: '豆腐', unit: '盒', quantity: 1, status: 'needed' },
+  ] }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    Response.json(url.endsWith('/reconciliation') ? null : url.endsWith('/shopping') ? [] : list)))
+  open('/shopping?day=2026-12-29')
+  expect(await screen.findByText('2 piece')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '中文' }))
+  expect(screen.getByText('2 个')).toBeTruthy()
+  expect(screen.getByText('250 毫升')).toBeTruthy()
+  expect(screen.getByText('1 盒')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '分享购物清单' }))
+  const preview = screen.getByLabelText('购物清单文本') as HTMLTextAreaElement
+  expect(preview.value).toContain('鸡蛋 — 2 个')
+  expect(preview.value).not.toContain('piece')
+})
+
+it('shows localized units when editing and preserves stored units unless changed', async () => {
+  const fetch = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/reconciliation')) return Response.json(null)
+    if (url.endsWith('/shopping')) return Response.json([])
+    return Response.json(options?.method === 'PUT'
+      ? { ...shopping, items: JSON.parse(String(options.body)).items, version: 'v2' } : shopping)
+  })
+  vi.stubGlobal('fetch', fetch)
+  open('/shopping?day=2026-12-29')
+  await screen.findByText('Flour')
+  fireEvent.click(screen.getByRole('button', { name: '中文' }))
+  const editFlour = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Flour的更多操作' }))
+    fireEvent.click(screen.getByRole('button', { name: '编辑物品' }))
+    return screen.getByLabelText<HTMLInputElement>('单位')
+  }
+  expect(editFlour().value).toBe('克')
+  fireEvent.change(screen.getByLabelText('用量'), { target: { value: '75' } })
+  fireEvent.click(screen.getByRole('button', { name: '完成编辑' }))
+  fireEvent.click(screen.getByRole('button', { name: '保存清单' }))
+  await screen.findByText('购物清单已保存。')
+
+  fireEvent.change(editFlour(), { target: { value: '袋' } })
+  fireEvent.click(screen.getByRole('button', { name: '完成编辑' }))
+  fireEvent.click(screen.getByRole('button', { name: '保存清单' }))
+  const writes = fetch.mock.calls.filter(([, options]) => options?.method === 'PUT')
+  expect(writes.map(([, options]) => JSON.parse(String(options?.body)).items[0])).toMatchObject([
+    { name: 'Flour', unit: 'g', quantity: 75 },
+    { name: 'Flour', unit: '袋', quantity: 75 },
+  ])
+})
+
 it('shows readable rows, filters remaining items, and offers explicit copy after a native share failure', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) =>
     Response.json(url.endsWith('/reconciliation') ? null : url.endsWith('/shopping') ? [] : shopping)))

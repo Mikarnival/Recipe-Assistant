@@ -72,12 +72,12 @@ The latest physical-device UAT passed apart from direct text sharing to WeChat. 
 
 The shopping list stores its items and reconciliation state in the same row. The Web confirmation sends the saved list’s revision to `DELETE /api/shopping/{day}?version=…`. A stale revision must be reloaded before another attempt. The menu and recipes are independent records. Menu updates synchronize existing lists only, so after deletion the date remains available for explicitly generating a fresh list from the menu.
 
-### Future sharing backlog
+### Next phase: Share a saved menu and shopping list
 
-- Read-only sharing links for explicitly selected shopping lists, with a choice between a snapshot and a live read-only view. Require an authenticated owner to create and manage links.
-- QR codes for those same controlled links. Give links and QR codes the same expiry and revocation behavior, and ensure recipients can view only the selected list.
-- Household collaboration with authenticated membership, roles and invitations. Design synchronization for concurrent purchases and edits, including conflict handling and clear pending-state feedback.
-- Keep these changes behind a designed access layer before releasing shareable links. The current unauthenticated API stays on private infrastructure.
+- The sender selects a saved date and shares the full menu, the full shopping list, or both. Preserve the date, dishes and servings, shopping items, amounts, and purchased or already-available statuses.
+- A second user opens the share on another device in Recipe Assistant, sees the selected day's content, and can save and use their own copy. The recipient can view the menu and check off shopping items without changing the sender's records.
+- Verify the complete flow with two users on separate devices. Opening a share must grant access only to the selected content. The existing unauthenticated backend stays on private infrastructure. Review access controls, expiry and revocation before releasing shareable links.
+- Live household collaboration, concurrent edits and QR codes remain in the backlog.
 
 ## Post-MVP design checkpoint
 

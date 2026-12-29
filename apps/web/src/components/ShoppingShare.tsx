@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ShoppingItem } from '../api/household'
 import { useLanguage } from '../i18n'
+import { shoppingUnit } from '../shopping-unit'
 import { ShoppingImageExport } from './ShoppingImageExport'
 import { shoppingStatuses } from './ShoppingItems'
 import { ShoppingSheet } from './ShoppingSheet'
@@ -18,7 +19,7 @@ export function ShoppingShare({ day, items, onClose }: {
   const onlyRemaining = scope === 'remaining'
   const title = t(onlyRemaining ? 'Remaining shopping items for {day}' : 'Shopping list for {day}', { day })
   const rows = (onlyRemaining ? remaining : items).map((item) => {
-    const amount = [item.quantity ?? t('amount not specified'), item.unit].join(' ').trim()
+    const amount = [item.quantity ?? t('amount not specified'), shoppingUnit(item.unit, language)].join(' ').trim()
     return { name: item.name.trim(), detail: amount + (onlyRemaining ? '' : ` (${t(shoppingStatuses[item.status])})`) }
   })
   const text = [title, ...rows.map(({ name, detail }) => `- ${name} — ${detail}`)].join('\n')
