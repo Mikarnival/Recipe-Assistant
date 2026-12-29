@@ -85,6 +85,8 @@ Create `apps/web/` when Web/PWA implementation begins. Keep the two frontend dep
 
 ## Post-MVP development roadmap
 
+The next delivery goal after Phase 04 is date-based sharing of saved menus and shopping lists. A recipient can open the selected date in Recipe Assistant and use a copy in their own app. The numbered roadmap below retains the broader planned work. [Sharing acceptance criteria](../Product/MVP-Progress.md#next-phase-share-a-saved-menu-and-shopping-list)
+
 The initial delivery backlog above preserves the original 2.0 scope. The eight stages below describe planned work after the Household MVP. Stage 1 is at the visual review checkpoint. Production theme implementation and all later stages are pending. [Household MVP progress](../Product/MVP-Progress.md) · [Post-MVP stories](../Product/UserStories.md#planned-post-mvp-stories)
 
 | Stage | Planned capability | Scope and dependencies |
