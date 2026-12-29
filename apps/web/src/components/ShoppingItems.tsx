@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { ShoppingItem } from '../api/household'
 import { useLanguage } from '../i18n'
+import { shoppingUnit } from '../shopping-unit'
 import { ShoppingSheet } from './ShoppingSheet'
 export const shoppingStatuses = {
   needed: 'Needed', purchased: 'Purchased', available: 'Already available',
@@ -10,7 +11,7 @@ export function ShoppingRows({ items, grouped, onPurchase, onActions }: {
   items: ShoppingItem[]; grouped: boolean
   onPurchase: (item: ShoppingItem, checked: boolean) => void; onActions: (item: ShoppingItem) => void
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const groups = new Map<string | null, ShoppingItem[]>()
   for (const item of items) {
     const group = grouped ? item.group?.trim() || null : null
@@ -33,7 +34,7 @@ export function ShoppingRows({ items, grouped, onPurchase, onActions }: {
             {!grouped && item.group && <span>{item.group}</span>}
           </div>
           <span className="shopping-row__amount">
-            {[item.quantity ?? t('Amount not specified'), item.unit].join(' ').trim()}
+            {[item.quantity ?? t('Amount not specified'), shoppingUnit(item.unit, language)].join(' ').trim()}
           </span>
           <button type="button" className="shopping-more" aria-haspopup="dialog"
             aria-label={t('More actions for {name}', { name: item.name })} onClick={() => onActions(item)}>
@@ -67,9 +68,10 @@ export function ShoppingItemForm({ item, onClose, onApply }: {
   item?: ShoppingItem; onClose: () => void
   onApply: (fields: Pick<ShoppingItem, 'name' | 'quantity' | 'unit' | 'group'>) => void
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const nameInput = useRef<HTMLInputElement>(null)
   const quantityInput = useRef<HTMLInputElement>(null)
+  const displayedUnit = shoppingUnit(item?.unit ?? '', language)
   return (
     <ShoppingSheet title={t(item ? 'Edit item' : 'Add item')} onClose={onClose}>
       <form className="shopping-item-form" onSubmit={(event) => {
@@ -87,10 +89,9 @@ export function ShoppingItemForm({ item, onClose, onApply }: {
           quantityInput.current?.reportValidity()
           return
         }
-        onApply({
-          name, quantity,
-          unit: String(fields.get('unit')).trim(), group: String(fields.get('group')).trim() || null,
-        })
+        const enteredUnit = String(fields.get('unit')).trim()
+        const unit = item && enteredUnit === displayedUnit.trim() ? item.unit : enteredUnit
+        onApply({ name, quantity, unit, group: String(fields.get('group')).trim() || null })
       }}>
         <label>{t('Ingredient name')}<input ref={nameInput} name="name" required defaultValue={item?.name}
           onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>
@@ -98,7 +99,7 @@ export function ShoppingItemForm({ item, onClose, onApply }: {
           <label>{t('Quantity')}<input ref={quantityInput} name="quantity" type="number" step="any" min={0}
             defaultValue={item?.quantity ?? ''} placeholder={t('Unknown')}
             onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>
-          <label>{t('Unit')}<input name="unit" defaultValue={item?.unit} /></label>
+          <label>{t('Unit')}<input name="unit" defaultValue={displayedUnit} /></label>
         </div>
         <label>{t('Ingredient group')}<input name="group" defaultValue={item?.group ?? ''} /></label>
         <div className="editor-actions">

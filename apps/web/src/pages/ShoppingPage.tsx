@@ -12,24 +12,28 @@ import { ShoppingItemActions, ShoppingItemForm, ShoppingRows, shoppingStatuses }
 import { ShoppingShare } from '../components/ShoppingShare'
 import { ShoppingSheet } from '../components/ShoppingSheet'
 import { useLanguage } from '../i18n'
+import { shoppingUnit } from '../shopping-unit'
 
 function ReconciliationPanel({ preview, dirty, busy, onApply }: {
   preview: Reconciliation; dirty: boolean; busy: boolean; onApply: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const displayUnit = (amount: Reconciliation['previous'][number]) => ({
+    ...amount, unit: shoppingUnit(amount.unit, language),
+  })
   return (
     <details className="detail-panel requirement-panel" open>
       <summary>{t('Review menu changes')}</summary>
       <p>{t('Menu changes are ready to review.')}</p>
       {preview.legacy && <p>{t('The original ingredient sources for this list are unavailable. Existing items will be kept.')}</p>}
       <div className="editor-grid">
-        <section><h3>{t('Previous requirements')}</h3><IngredientAmounts amounts={preview.previous} /></section>
-        <section><h3>{t('Current requirements')}</h3><IngredientAmounts amounts={preview.requirements} /></section>
+        <section><h3>{t('Previous requirements')}</h3><IngredientAmounts amounts={preview.previous.map(displayUnit)} /></section>
+        <section><h3>{t('Current requirements')}</h3><IngredientAmounts amounts={preview.requirements.map(displayUnit)} /></section>
       </div>
       <h3>{t('Proposed shopping list')}</h3>
       {preview.proposed.length ? <ul className="shopping-rows">
         {preview.proposed.map((item) => <li key={item.id}>
-          <strong>{item.name}</strong> · {item.quantity ?? t('Amount not specified')} {item.unit} · {t(shoppingStatuses[item.status])}
+          <strong>{item.name}</strong> · {item.quantity ?? t('Amount not specified')} {shoppingUnit(item.unit, language)} · {t(shoppingStatuses[item.status])}
         </li>)}
       </ul> : <p>{t('No remaining items.')}</p>}
       {dirty && <p>{t('Save shopping edits before applying menu changes.')}</p>}
